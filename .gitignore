@@ -12,6 +12,7 @@ working/
 
 # Local machine config
 config/UELocKit.config.psd1
+uelockit.project.json
 
 # Tool-side temp files
 tools/filelist-*.txt

@@ -77,7 +77,7 @@ def run_app() -> int:
         def __init__(self) -> None:
             super().__init__()
             self.setWindowTitle("UELocKit Project Setup")
-            self.resize(760, 620)
+            self.resize(680, 520)
             self.settings = ProjectSettings()
 
             central = QWidget()
@@ -170,7 +170,7 @@ def run_app() -> int:
 
             self.grid_window = create_translation_grid(self)
             self.grid_window.setWindowTitle("UELocKit Translation Grid")
-            self.grid_window.resize(1100, 700)
+            self.grid_window.resize(900, 560)
             self.grid_window.show()
 
         def open_update_diff(self) -> None:
@@ -178,7 +178,7 @@ def run_app() -> int:
 
             self.diff_window = create_update_diff(self)
             self.diff_window.setWindowTitle("UELocKit Source Update Diff")
-            self.diff_window.resize(760, 520)
+            self.diff_window.resize(700, 480)
             self.diff_window.show()
 
     application = QApplication(sys.argv)

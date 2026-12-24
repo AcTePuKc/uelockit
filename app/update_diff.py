@@ -7,6 +7,7 @@ from uelockit.localization import compare_source_update, load_flat_source_rows, 
 
 def create_update_diff(parent=None):
     try:
+        from PySide6.QtCore import Qt
         from PySide6.QtWidgets import (
             QFileDialog,
             QHBoxLayout,
@@ -22,6 +23,7 @@ def create_update_diff(parent=None):
     class UpdateDiff(QWidget):
         def __init__(self, owner=None):
             super().__init__(owner)
+            self.setWindowFlags(Qt.Window)
             self.working_path: Path | None = None
             self.source_path: Path | None = None
             self.rows: list[dict[str, str]] = []
@@ -29,9 +31,12 @@ def create_update_diff(parent=None):
             open_working.clicked.connect(self.open_working)
             open_source = QPushButton("Open source Game.json")
             open_source.clicked.connect(self.open_source)
+            close_button = QPushButton("Close")
+            close_button.clicked.connect(self.close)
             toolbar = QHBoxLayout()
             toolbar.addWidget(open_working)
             toolbar.addWidget(open_source)
+            toolbar.addWidget(close_button)
             self.table = QTableWidget(0, 2)
             self.table.setHorizontalHeaderLabels(["Category", "Key"])
             layout = QVBoxLayout(self)

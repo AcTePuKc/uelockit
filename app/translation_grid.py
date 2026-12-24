@@ -30,6 +30,7 @@ def create_translation_grid(parent=None):
     class TranslationGrid(QWidget):
         def __init__(self, owner=None):
             super().__init__(owner)
+            self.setWindowFlags(Qt.Window)
             self.rows: list[dict[str, str]] = []
             self.current_path: Path | None = None
             self.search = QLineEdit()
@@ -41,12 +42,15 @@ def create_translation_grid(parent=None):
             open_button.clicked.connect(self.open_json)
             save_button = QPushButton("Save JSON")
             save_button.clicked.connect(self.save_json)
+            close_button = QPushButton("Close")
+            close_button.clicked.connect(self.close)
 
             toolbar = QHBoxLayout()
             toolbar.addWidget(self.search)
             toolbar.addWidget(self.untranslated_only)
             toolbar.addWidget(open_button)
             toolbar.addWidget(save_button)
+            toolbar.addWidget(close_button)
 
             self.table = QTableWidget(0, 4)
             self.table.setHorizontalHeaderLabels(["Key", "Source", "Target", "Status"])

@@ -4,7 +4,8 @@
     CultureFolder = "bg"
     CultureCode = "bg-BG"
     PackageName = "MyUnrealGame-LocMod_P"
-    # Loose = staged files only, Pak = .pak, IOStore = .pak plus .utoc/.ucas
+    # Auto = inspect GamePaksDir, Loose = staged files only,
+    # Pak = .pak, IOStore = .pak plus .utoc/.ucas
     PackageMode = "Pak"
     IncludeLocmeta = $true
 

@@ -22,6 +22,17 @@ def resolve_tool(explicit: str | None, env_name: str, local_candidate: Path | No
     raise FileNotFoundError(f"Could not locate tool. Pass an explicit path or set {env_name}.")
 
 
+def detect_package_mode(game_paks_dir: str | None) -> str:
+    if not game_paks_dir:
+        raise ValueError("PackageMode Auto requires --game-paks-dir")
+    paks_dir = Path(game_paks_dir)
+    if not paks_dir.is_dir():
+        raise FileNotFoundError(f"Game Paks directory not found: {paks_dir}")
+    has_utoc = any(paks_dir.glob("*.utoc"))
+    has_ucas = any(paks_dir.glob("*.ucas"))
+    return "IOStore" if has_utoc and has_ucas else "Pak"
+
+
 def load_rows_from_json(path: Path) -> list[dict[str, str]]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, list):
@@ -261,7 +272,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--game-name", default="MyUnrealGame")
     parser.add_argument("--output-dir", default="./pak-output")
     parser.add_argument("--staging-dir", default="./pak-staging/locmod")
-    parser.add_argument("--package-mode", choices=["Loose", "Pak", "IOStore"], default="Pak")
+    parser.add_argument("--package-mode", choices=["Auto", "Loose", "Pak", "IOStore"], default="Pak")
     parser.add_argument("--omit-locmeta", action="store_false", dest="include_locmeta", default=True)
     parser.add_argument("--game-paks-dir")
     parser.add_argument("--ue-version", default="UE5_6")
@@ -288,6 +299,12 @@ def main() -> int:
             parser.error("--translation-csv is required when --translation-format csv is used")
 
     workspace_root = Path(args.workspace_root).resolve()
+    if args.package_mode == "Auto":
+        try:
+            args.package_mode = detect_package_mode(args.game_paks_dir)
+        except (ValueError, FileNotFoundError) as exc:
+            parser.error(str(exc))
+        print(f"Auto-detected packaging mode: {args.package_mode}")
     if args.package_mode == "Loose" and args.deploy_to_game:
         parser.error("--deploy-to-game is only supported for Pak and IOStore modes")
     if args.targets:

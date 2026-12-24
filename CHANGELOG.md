@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-24
 
 - Added batch multi-target packaging with configurable source, translation, and output patterns.
+- Added `Auto` packaging-mode detection and an interactive terminal build wizard.
 
 ## 0.1.1 - 2026-12-24
 

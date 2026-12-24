@@ -8,7 +8,7 @@ param(
     [string]$ConfigPath = "",
     [string]$GameName = "MyUnrealGame",
     [string]$LocalizationTargetName = "Game",
-    [ValidateSet("Loose", "Pak", "IOStore")]
+    [ValidateSet("Auto", "Loose", "Pak", "IOStore")]
     [string]$PackageMode = "Pak",
     [bool]$IncludeLocmeta = $true,
     [string]$GamePaksDir = "",
@@ -104,8 +104,8 @@ if ($PackageMode -eq "Pak") {
         $PackageMode = $configValue
     }
 }
-if ($PackageMode -notin @("Loose", "Pak", "IOStore")) {
-    throw "Invalid PackageMode '$PackageMode'. Use Loose, Pak, or IOStore."
+if ($PackageMode -notin @("Auto", "Loose", "Pak", "IOStore")) {
+    throw "Invalid PackageMode '$PackageMode'. Use Auto, Loose, Pak, or IOStore."
 }
 if ($IncludeLocmeta) {
     $configValue = Get-ConfigValue -Config $config -Name "IncludeLocmeta"
@@ -146,6 +146,22 @@ if ([string]::IsNullOrWhiteSpace($GamePaksDir)) {
     if (-not [string]::IsNullOrWhiteSpace($configValue) -and (Test-Path -LiteralPath $configValue)) {
         $GamePaksDir = $configValue
     }
+}
+if ($PackageMode -eq "Auto") {
+    if ([string]::IsNullOrWhiteSpace($GamePaksDir) -or -not (Test-Path -LiteralPath $GamePaksDir)) {
+        throw "PackageMode Auto requires an existing -GamePaksDir."
+    }
+    $hasUtoc = @(Get-ChildItem -LiteralPath $GamePaksDir -Filter "*.utoc" -File -ErrorAction SilentlyContinue).Count -gt 0
+    $hasUcas = @(Get-ChildItem -LiteralPath $GamePaksDir -Filter "*.ucas" -File -ErrorAction SilentlyContinue).Count -gt 0
+    $PackageMode = if ($hasUtoc -and $hasUcas) { "IOStore" } else { "Pak" }
+    Write-Host "Auto-detected packaging mode: $PackageMode"
+}
+if ($PackageMode -eq "IOStore" -and [string]::IsNullOrWhiteSpace($RetocPath)) {
+    $RetocPath = Resolve-FirstExistingPath @(
+        (Get-ConfigValue -Config $config -Name "RetocPath"),
+        $env:RETOC_EXE,
+        (Join-Path $toolsDir "retoc\retoc.exe")
+    )
 }
 
 function Write-UeAsciiString {

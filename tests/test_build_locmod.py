@@ -6,6 +6,7 @@ from pathlib import Path
 
 from tools import build_locmod
 from tools import check_source_update
+from tools import interactive_build
 from tools import translation_io
 
 
@@ -19,6 +20,43 @@ class BuildLocmodTests(unittest.TestCase):
             "--package-mode", "Loose",
         ])
         self.assertEqual(args.package_mode, "Loose")
+
+    def test_auto_mode_requires_a_game_paks_directory(self):
+        with self.assertRaises(ValueError):
+            build_locmod.detect_package_mode(None)
+
+    def test_auto_mode_detects_iostore_only_with_both_files(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            paks_dir = Path(temp_dir)
+            (paks_dir / "pakchunk0.utoc").write_bytes(b"")
+            self.assertEqual(build_locmod.detect_package_mode(str(paks_dir)), "Pak")
+            (paks_dir / "pakchunk0.ucas").write_bytes(b"")
+            self.assertEqual(build_locmod.detect_package_mode(str(paks_dir)), "IOStore")
+
+    def test_interactive_wizard_builds_batch_command(self):
+        values = {
+            "workspace_root": ".",
+            "targets": "101,Shared",
+            "translation_format": "json",
+            "culture_folder": "ru",
+            "culture_code": "ru-RU",
+            "translation_culture": "bg",
+            "package_name": "Dispatch_BG_P",
+            "game_name": "Dispatch",
+            "package_mode": "Pak",
+            "source_pattern": "source/{target}.en.locres",
+            "translation_pattern": "working/{target}.{translation_culture}.json",
+            "output_pattern": "output/{target}.{culture_folder}.locres",
+            "output_dir": "pak-output",
+            "staging_dir": "pak-staging",
+            "omit_locmeta": "true",
+            "deploy_to_game": "false",
+        }
+        command = interactive_build.build_command(values, Path("build_locmod.py"))
+        self.assertIn("--targets", command)
+        self.assertIn("101", command)
+        self.assertIn("Shared", command)
+        self.assertIn("--omit-locmeta", command)
 
     def test_loose_mode_stages_files_without_external_packaging_tools(self):
         with tempfile.TemporaryDirectory() as temp_dir:

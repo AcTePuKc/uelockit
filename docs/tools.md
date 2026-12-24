@@ -85,6 +85,18 @@ python .\tools\build_locmod.py `
 
 Customize the input/output naming with `--source-pattern`, `--translation-pattern`, and `--output-pattern`. Available placeholders are `{target}`, `{culture_folder}`, and `{translation_culture}`. Batch mode creates one package and one response file, preserving each target's mount path.
 
+### Auto-detection and interactive builds
+
+Use `--package-mode Auto` with `--game-paks-dir` to inspect the target game's Paks directory. UELocKit selects `IOStore` only when it finds both `.utoc` and `.ucas`; otherwise it selects `Pak`. Explicit `Loose`, `Pak`, or `IOStore` remains preferable when you know the game's requirements.
+
+For a guided terminal workflow, run:
+
+```powershell
+python .\tools\interactive_build.py
+```
+
+Use `--dry-run` to review the generated command without running it.
+
 Validate a local config before building:
 
 ```powershell

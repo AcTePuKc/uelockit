@@ -67,7 +67,7 @@ def run_app() -> int:
             QComboBox,
         )
     except ImportError:
-        print("PySide6 is not installed. Install the optional GUI dependencies with: pip install -e \".[gui]\"")
+        print("PySide6 is not installed. Install the optional GUI dependencies with: uv sync --extra gui")
         return 2
 
     class SetupWindow(QMainWindow):

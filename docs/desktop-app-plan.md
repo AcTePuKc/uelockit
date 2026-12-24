@@ -117,6 +117,7 @@ Required interactions:
 
 - Keep the core package standard-library-first where practical.
 - Add PySide6 as an optional GUI dependency.
+- Use `uv sync --extra gui` for the documented development setup and keep `uv.lock` committed on the app branch.
 - Build Windows artifacts with PyInstaller from a Windows CI runner.
 - Prefer a folder/one-directory build for the first beta so logs and external tools remain inspectable.
 - Do not bundle proprietary game files or third-party Unreal binaries.

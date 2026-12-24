@@ -9,6 +9,7 @@ from tools import check_source_update
 from tools import interactive_build
 from tools import translation_io
 from uelockit.discovery import detect_package_mode
+from uelockit.localization import load_json_rows, row_status, save_json_rows
 from uelockit.models import ProjectSettings
 
 
@@ -67,6 +68,18 @@ class BuildLocmodTests(unittest.TestCase):
         self.assertEqual(restored.targets, ["101", "Shared"])
         invalid = ProjectSettings(targets=[], package_mode="Unknown")
         self.assertEqual(len(invalid.validate()), 2)
+
+    def test_localization_rows_round_trip_and_status(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "working.json"
+            rows = [
+                {"key": "A", "source": "Hello", "target": ""},
+                {"key": "B", "source": "World", "target": "World"},
+                {"key": "C", "source": "Play", "target": "Играй"},
+            ]
+            save_json_rows(path, rows)
+            self.assertEqual(load_json_rows(path), rows)
+            self.assertEqual([row_status(row) for row in rows], ["empty", "unchanged", "translated"])
 
     def test_loose_mode_stages_files_without_external_packaging_tools(self):
         with tempfile.TemporaryDirectory() as temp_dir:

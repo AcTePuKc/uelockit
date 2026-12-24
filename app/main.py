@@ -110,8 +110,11 @@ def run_app() -> int:
             preview.clicked.connect(self.preview)
             save = QPushButton("Save project")
             save.clicked.connect(self.save_project)
+            grid = QPushButton("Open translation grid")
+            grid.clicked.connect(self.open_translation_grid)
             buttons.addWidget(preview)
             buttons.addWidget(save)
+            buttons.addWidget(grid)
             outer.addLayout(buttons)
             self.status = QLabel("Configure the project, then preview the command before building.")
             outer.addWidget(self.status)
@@ -155,6 +158,14 @@ def run_app() -> int:
             project_path = Path(self.settings.workspace_root) / "uelockit.project.json"
             self.settings.save(project_path)
             self.status.setText(f"Saved {project_path}")
+
+        def open_translation_grid(self) -> None:
+            from app.translation_grid import create_translation_grid
+
+            self.grid_window = create_translation_grid(self)
+            self.grid_window.setWindowTitle("UELocKit Translation Grid")
+            self.grid_window.resize(1100, 700)
+            self.grid_window.show()
 
     application = QApplication(sys.argv)
     window = SetupWindow()

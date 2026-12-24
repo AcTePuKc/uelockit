@@ -21,6 +21,7 @@ tools/filelist-*.txt
 Thumbs.db
 __pycache__/
 *.py[cod]
+*.egg-info/
 # Keep empty example workspace folders
 !examples/subnautica2-tr-helper/source/
 !examples/subnautica2-tr-helper/source/.gitkeep

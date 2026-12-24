@@ -28,3 +28,10 @@
 - Added packaging guidance for replacing an existing culture versus adding a new one.
 - Documented `~mods`, signature validation, IO Store requirements, and fixed-culture games such as Dispatch.
 - Added JSON examples, expected folder layouts, and Bulgarian documentation updates.
+
+## 0.1.0 - Initial release
+
+- Introduced the UELocKit workflow for translating existing Unreal localization keys.
+- Added workspace initialization, JSON/CSV conversion, source-update comparison, and translation validation helpers.
+- Added `.locres` rebuilding and standalone `.pak`/IO Store packaging scripts.
+- Added sample configuration, quickstart documentation, and the Subnautica 2 helper example.

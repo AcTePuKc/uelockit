@@ -121,7 +121,7 @@ Use the Python build entrypoint when you want:
 - a build flow that is not tied only to PowerShell
 
 Current script:
-- [build_locmod.py](../tools/build_locmod.py)
+- [build_locmod.py](https://github.com/AcTePuKc/uelockit/blob/main/tools/build_locmod.py)
 
 ## Tool discovery
 
@@ -140,7 +140,7 @@ The scripts look for tools in this order:
 ## Config file
 
 Sample config:
-- [UELocKit.sample.config.psd1](../config/UELocKit.sample.config.psd1)
+- [UELocKit.sample.config.psd1](https://github.com/AcTePuKc/uelockit/blob/main/config/UELocKit.sample.config.psd1)
 
 Recommended local pattern:
 - copy it to `config/UELocKit.config.psd1`

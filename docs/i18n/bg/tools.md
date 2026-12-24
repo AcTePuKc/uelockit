@@ -108,7 +108,7 @@ Toolkit-ът не инсталира Python вместо потребителя.
 - build flow, който не е вързан само за PowerShell
 
 Текущ скрипт:
-- [build_locmod.py](../../../tools/build_locmod.py)
+- [build_locmod.py](https://github.com/AcTePuKc/uelockit/blob/main/tools/build_locmod.py)
 
 ## Tool discovery
 
@@ -127,7 +127,7 @@ Toolkit-ът не инсталира Python вместо потребителя.
 ## Config файл
 
 Sample config:
-- [UELocKit.sample.config.psd1](../../../config/UELocKit.sample.config.psd1)
+- [UELocKit.sample.config.psd1](https://github.com/AcTePuKc/uelockit/blob/main/config/UELocKit.sample.config.psd1)
 
 Препоръчителен локален pattern:
 - копирай го като `config/UELocKit.config.psd1`

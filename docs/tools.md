@@ -53,7 +53,25 @@ Use `retoc` when you want to:
 - inspect or work with IO Store-based Unreal game content
 - convert packaging outputs when the game expects `.utoc` and `.ucas`
 
-In this toolkit, `retoc` is part of the packaging stage.
+In this toolkit, `retoc` is only required for the `IOStore` packaging mode. A normal `Pak` build does not need it.
+
+### Packaging modes
+
+The standalone builders support three modes:
+
+- `Loose`: stage the localization folder without creating a package
+- `Pak`: create a normal `.pak` with `UnrealPak`
+- `IOStore`: create a `.pak`, then convert it to `.utoc` and `.ucas` with `retoc`
+
+Deployment is opt-in. Add `-DeployToGame $true` only after checking the target game's paths and packaging requirements.
+
+Validate a local config before building:
+
+```powershell
+& .\tools\validate_config.ps1 -ConfigPath .\config\UELocKit.config.psd1
+```
+
+Add `-CheckToolPaths` when you want the validator to confirm the external binaries too.
 
 ### UnrealLocres
 

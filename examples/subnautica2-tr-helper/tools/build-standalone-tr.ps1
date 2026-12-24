@@ -14,7 +14,7 @@ param(
     [string]$GamePaksDir = "",
     [string]$UnrealPakPath = "",
     [string]$RetocPath = "",
-    [bool]$DeployToGame = $true,
+    [bool]$DeployToGame = $false,
     [bool]$CreateZip = $false,
     [string]$ZipPath = ""
 )

@@ -8,10 +8,13 @@ param(
     [string]$ConfigPath = "",
     [string]$GameName = "MyUnrealGame",
     [string]$LocalizationTargetName = "Game",
+    [ValidateSet("Loose", "Pak", "IOStore")]
+    [string]$PackageMode = "Pak",
+    [bool]$IncludeLocmeta = $true,
     [string]$GamePaksDir = "",
     [string]$UnrealPakPath = "",
     [string]$RetocPath = "",
-    [bool]$DeployToGame = $true
+    [bool]$DeployToGame = $false
 )
 
 $ErrorActionPreference = "Stop"
@@ -95,11 +98,26 @@ if ($LocalizationTargetName -eq "Game") {
         $LocalizationTargetName = $configValue
     }
 }
+if ($PackageMode -eq "Pak") {
+    $configValue = Get-ConfigValue -Config $config -Name "PackageMode"
+    if (-not [string]::IsNullOrWhiteSpace($configValue)) {
+        $PackageMode = $configValue
+    }
+}
+if ($PackageMode -notin @("Loose", "Pak", "IOStore")) {
+    throw "Invalid PackageMode '$PackageMode'. Use Loose, Pak, or IOStore."
+}
+if ($IncludeLocmeta) {
+    $configValue = Get-ConfigValue -Config $config -Name "IncludeLocmeta"
+    if ($configValue -eq "False") {
+        $IncludeLocmeta = $false
+    }
+}
 
 $toolsDir = Join-Path $WorkspaceRoot "tools"
 $outputDir = Join-Path $WorkspaceRoot "pak-output"
 $stagingRoot = Join-Path $WorkspaceRoot "pak-staging\$PackageName"
-$stagingGameLocDir = Join-Path $stagingRoot "$GameName\Content\Localization\Game"
+$stagingGameLocDir = Join-Path $stagingRoot "$GameName\Content\Localization\$LocalizationTargetName"
 $stagingCultureDir = Join-Path $stagingGameLocDir $CultureFolder
 $responseFile = Join-Path $toolsDir "filelist-$PackageName.txt"
 $pakOutput = Join-Path $outputDir "$PackageName.pak"
@@ -109,14 +127,14 @@ $locmetaOutput = Join-Path $outputDir "$LocalizationTargetName.locmeta"
 $locresOutput = Join-Path $WorkspaceRoot ("output\{0}.{1}.locres" -f $LocalizationTargetName, $CultureFolder)
 $locresBuildScript = Join-Path $WorkspaceRoot "build-locres.ps1"
 
-if ([string]::IsNullOrWhiteSpace($UnrealPakPath)) {
+if ($PackageMode -ne "Loose" -and [string]::IsNullOrWhiteSpace($UnrealPakPath)) {
     $UnrealPakPath = Resolve-FirstExistingPath @(
         (Get-ConfigValue -Config $config -Name "UnrealPakPath"),
         $env:UNREALPAK_EXE,
         (Join-Path $toolsDir "UnrealPak.exe")
     )
 }
-if ([string]::IsNullOrWhiteSpace($RetocPath)) {
+if ($PackageMode -eq "IOStore" -and [string]::IsNullOrWhiteSpace($RetocPath)) {
     $RetocPath = Resolve-FirstExistingPath @(
         (Get-ConfigValue -Config $config -Name "RetocPath"),
         $env:RETOC_EXE,
@@ -144,7 +162,8 @@ function Write-UeAsciiString {
 function New-GameLocmeta {
     param(
         [string]$Path,
-        [string]$ExtraCulture
+        [string]$ExtraCulture,
+        [string]$LocalizationTarget
     )
 
     [byte[]]$magic = 0x4f,0xee,0x4c,0xa1,0x68,0x48,0x55,0x83,0x6c,0x4c,0x46,0xbd,0x70,0xda,0x50,0x7c
@@ -169,7 +188,7 @@ function New-GameLocmeta {
         $writer.Write($magic)
         $writer.Write([byte]1)
         Write-UeAsciiString -Writer $writer -Value "en"
-        Write-UeAsciiString -Writer $writer -Value "en/Game.locres"
+        Write-UeAsciiString -Writer $writer -Value ("en/{0}.locres" -f $LocalizationTarget)
         $writer.Write([uint32]$cultures.Count)
         foreach ($culture in $cultures) {
             Write-UeAsciiString -Writer $writer -Value $culture
@@ -185,16 +204,16 @@ function New-GameLocmeta {
 if (-not (Test-Path -LiteralPath $locresBuildScript)) {
     throw "Missing locres build script: $locresBuildScript"
 }
-if (-not $UnrealPakPath) {
+if ($PackageMode -ne "Loose" -and -not $UnrealPakPath) {
     throw "Could not locate UnrealPak.exe. Pass -UnrealPakPath or set UNREALPAK_EXE."
 }
-if (-not (Test-Path -LiteralPath $UnrealPakPath)) {
+if ($PackageMode -ne "Loose" -and -not (Test-Path -LiteralPath $UnrealPakPath)) {
     throw "Missing UnrealPak.exe: $UnrealPakPath"
 }
-if (-not $RetocPath) {
+if ($PackageMode -eq "IOStore" -and -not $RetocPath) {
     throw "Could not locate retoc.exe. Pass -RetocPath or set RETOC_EXE."
 }
-if (-not (Test-Path -LiteralPath $RetocPath)) {
+if ($PackageMode -eq "IOStore" -and -not (Test-Path -LiteralPath $RetocPath)) {
     throw "Missing retoc.exe: $RetocPath"
 }
 if ($DeployToGame -and [string]::IsNullOrWhiteSpace($GamePaksDir)) {
@@ -210,14 +229,22 @@ New-Item -ItemType Directory -Force $outputDir | Out-Null
 New-Item -ItemType Directory -Force $stagingCultureDir | Out-Null
 
 Copy-Item -LiteralPath $locresOutput -Destination (Join-Path $stagingCultureDir "$LocalizationTargetName.locres") -Force
-New-GameLocmeta -Path $locmetaOutput -ExtraCulture $CultureCode
-Copy-Item -LiteralPath $locmetaOutput -Destination (Join-Path $stagingGameLocDir "$LocalizationTargetName.locmeta") -Force
+if ($IncludeLocmeta) {
+    New-GameLocmeta -Path $locmetaOutput -ExtraCulture $CultureCode -LocalizationTarget $LocalizationTargetName
+    Copy-Item -LiteralPath $locmetaOutput -Destination (Join-Path $stagingGameLocDir "$LocalizationTargetName.locmeta") -Force
+}
 
-$responseLines = @(
-    '"' + (Join-Path $stagingGameLocDir "$LocalizationTargetName.locmeta") + '" "../../../' + $GameName + '/Content/Localization/Game/' + $LocalizationTargetName + '.locmeta"'
-    '"' + (Join-Path $stagingCultureDir "$LocalizationTargetName.locres") + '" "../../../' + $GameName + '/Content/Localization/Game/' + $CultureFolder + '/' + $LocalizationTargetName + '.locres"'
-)
+$responseLines = @()
+if ($IncludeLocmeta) {
+    $responseLines += ('"' + (Join-Path $stagingGameLocDir "$LocalizationTargetName.locmeta") + '" "../../../' + $GameName + '/Content/Localization/' + $LocalizationTargetName + '/' + $LocalizationTargetName + '.locmeta"')
+}
+$responseLines += ('"' + (Join-Path $stagingCultureDir "$LocalizationTargetName.locres") + '" "../../../' + $GameName + '/Content/Localization/' + $LocalizationTargetName + '/' + $CultureFolder + '/' + $LocalizationTargetName + '.locres"')
 Set-Content -LiteralPath $responseFile -Value $responseLines -Encoding ASCII
+
+if ($PackageMode -eq "Loose") {
+    Write-Host "Loose localization files staged: $stagingRoot"
+    exit 0
+}
 
 foreach ($path in @($pakOutput, $utocOutput, $ucasOutput)) {
     if (Test-Path -LiteralPath $path) {
@@ -230,15 +257,19 @@ if ($LASTEXITCODE -ne 0) {
     throw "UnrealPak failed with exit code $LASTEXITCODE"
 }
 
-& $RetocPath to-zen --version UE5_6 $pakOutput $utocOutput
-if ($LASTEXITCODE -ne 0) {
-    throw "retoc failed with exit code $LASTEXITCODE"
+if ($PackageMode -eq "IOStore") {
+    & $RetocPath to-zen --version UE5_6 $pakOutput $utocOutput
+    if ($LASTEXITCODE -ne 0) {
+        throw "retoc failed with exit code $LASTEXITCODE"
+    }
 }
 
 if ($DeployToGame) {
     Copy-Item -LiteralPath $pakOutput -Destination (Join-Path $GamePaksDir "$PackageName.pak") -Force
-    Copy-Item -LiteralPath $utocOutput -Destination (Join-Path $GamePaksDir "$PackageName.utoc") -Force
-    Copy-Item -LiteralPath $ucasOutput -Destination (Join-Path $GamePaksDir "$PackageName.ucas") -Force
+    if ($PackageMode -eq "IOStore") {
+        Copy-Item -LiteralPath $utocOutput -Destination (Join-Path $GamePaksDir "$PackageName.utoc") -Force
+        Copy-Item -LiteralPath $ucasOutput -Destination (Join-Path $GamePaksDir "$PackageName.ucas") -Force
+    }
 
     Write-Host "Standalone localization release built and deployed:"
     Write-Host " - " (Join-Path $GamePaksDir "$PackageName.pak")
@@ -248,7 +279,9 @@ if ($DeployToGame) {
 else {
     Write-Host "Standalone localization release built:"
     Write-Host " - " $pakOutput
-    Write-Host " - " $utocOutput
-    Write-Host " - " $ucasOutput
+    if ($PackageMode -eq "IOStore") {
+        Write-Host " - " $utocOutput
+        Write-Host " - " $ucasOutput
+    }
     Write-Host " - " $locmetaOutput
 }

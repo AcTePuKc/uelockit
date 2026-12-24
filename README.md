@@ -1,11 +1,8 @@
----
-layout: page
-title: README
-permalink: /readme/
----
 # UELocKit
 
 `UELocKit` is a small Unreal Engine localization modding toolkit for workflows based on existing game strings.
+
+Current version: `0.1.1` — see [CHANGELOG.md](./CHANGELOG.md).
 
 It is built around a few practical goals:
 - edit translations in a safe working format
@@ -54,17 +51,13 @@ It is not a general framework for inventing brand-new localization keys and assu
 - [docs/release-checklist.md](./docs/release-checklist.md)
 - [docs/docs-localization-plan.md](./docs/docs-localization-plan.md)
 
-## What users bring themselves
+## What you bring
 
-- Their own game-specific extracted localization files
-- Their own local copies of external tools
-- A local Python installation for the helper scripts
+UELocKit provides scripts and documentation; you provide:
 
-## External inputs
-
-Users are expected to provide their own:
-- extracted game localization files
-- local copies of the required external tools
+- your own extracted game localization files
+- local copies of `UnrealLocres`, `UnrealPak`, and, when needed, `retoc`
+- Python `3.10` or newer for the helper scripts
 
 ## Start here
 
@@ -79,3 +72,7 @@ Users are expected to provide their own:
 7. Edit the working JSON file
 8. On game updates, compare a new `source/Game.<lang>.json` against your existing working file
 9. Build and test
+
+For a normal pak build, use `-PackageMode Pak`; use `-PackageMode IOStore` only when the game requires `.utoc` and `.ucas`, or `-PackageMode Loose` to stage files without packaging.
+
+For the packaging decision, see [IO Store Packaging](./docs/iostore-packaging.md). In brief: replacing an existing language often needs only the matching `.locres` in a loose folder or `.pak`; adding a new culture may also require `.locmeta`; `.utoc` and `.ucas` are only needed when the target game actually uses IO Store. Put a working `.pak` in the game's `Content/Paks/~mods` folder when that game's mod loader uses `~mods`, and follow the game's/community's signature-bypass requirements if signed pak validation blocks it.

@@ -71,7 +71,7 @@ def write_ue_ascii_string(handle, value: str) -> None:
     handle.write(encoded)
 
 
-def build_locmeta(path: Path, culture_code: str) -> None:
+def build_locmeta(path: Path, culture_code: str, localization_target: str) -> None:
     magic = bytes([0x4F, 0xEE, 0x4C, 0xA1, 0x68, 0x48, 0x55, 0x83, 0x6C, 0x4C, 0x46, 0xBD, 0x70, 0xDA, 0x50, 0x7C])
     cultures = [
         "de-DE",
@@ -92,7 +92,7 @@ def build_locmeta(path: Path, culture_code: str) -> None:
         handle.write(magic)
         handle.write(bytes([1]))
         write_ue_ascii_string(handle, "en")
-        write_ue_ascii_string(handle, "en/Game.locres")
+        write_ue_ascii_string(handle, f"en/{localization_target}.locres")
         handle.write(struct.pack("<I", len(cultures)))
         for culture in cultures:
             write_ue_ascii_string(handle, culture)
@@ -129,21 +129,11 @@ def build_locres(args: argparse.Namespace, workspace_root: Path) -> Path:
 
 
 def build_package(args: argparse.Namespace, workspace_root: Path, output_locres: Path) -> None:
-    unreal_pak = resolve_tool(
-        args.unreal_pak,
-        "UNREALPAK_EXE",
-        workspace_root / "tools" / "UnrealPak.exe",
-    )
-    retoc = resolve_tool(
-        args.retoc,
-        "RETOC_EXE",
-        workspace_root / "tools" / "retoc" / "retoc.exe",
-    )
-
+    include_locmeta = getattr(args, "include_locmeta", True)
     output_dir = Path(args.output_dir)
-    staging_root = Path(args.staging_dir)
-    staging_game_loc_dir = staging_root / args.game_name / "Content" / "Localization" / "Game"
-    staging_culture_dir = staging_game_loc_dir / args.culture_folder
+    staging_root = Path(args.staging_dir) / args.package_name
+    staging_localization_dir = staging_root / args.game_name / "Content" / "Localization" / args.localization_target
+    staging_culture_dir = staging_localization_dir / args.culture_folder
     response_file = workspace_root / "tools" / f"filelist-{args.package_name}.txt"
     pak_output = output_dir / f"{args.package_name}.pak"
     utoc_output = output_dir / f"{args.package_name}.utoc"
@@ -154,13 +144,25 @@ def build_package(args: argparse.Namespace, workspace_root: Path, output_locres:
     staging_culture_dir.mkdir(parents=True, exist_ok=True)
 
     shutil.copy2(output_locres, staging_culture_dir / f"{args.localization_target}.locres")
-    build_locmeta(locmeta_output, args.culture_code)
-    shutil.copy2(locmeta_output, staging_game_loc_dir / f"{args.localization_target}.locmeta")
+    if include_locmeta:
+        build_locmeta(locmeta_output, args.culture_code, args.localization_target)
+        shutil.copy2(locmeta_output, staging_localization_dir / f"{args.localization_target}.locmeta")
 
+    if args.package_mode == "Loose":
+        print(f"Staged loose localization files: {staging_root}")
+        return
+
+    unreal_pak = resolve_tool(
+        args.unreal_pak,
+        "UNREALPAK_EXE",
+        workspace_root / "tools" / "UnrealPak.exe",
+    )
     response_lines = [
-        f'"{staging_game_loc_dir / f"{args.localization_target}.locmeta"}" "../../../{args.game_name}/Content/Localization/Game/{args.localization_target}.locmeta"',
-        f'"{staging_culture_dir / f"{args.localization_target}.locres"}" "../../../{args.game_name}/Content/Localization/Game/{args.culture_folder}/{args.localization_target}.locres"',
+        f'"{staging_localization_dir / f"{args.localization_target}.locmeta"}" "../../../{args.game_name}/Content/Localization/{args.localization_target}/{args.localization_target}.locmeta"',
+        f'"{staging_culture_dir / f"{args.localization_target}.locres"}" "../../../{args.game_name}/Content/Localization/{args.localization_target}/{args.culture_folder}/{args.localization_target}.locres"',
     ]
+    if not include_locmeta:
+        response_lines = response_lines[1:]
     response_file.write_text("\n".join(response_lines) + "\n", encoding="ascii")
 
     for path in (pak_output, utoc_output, ucas_output):
@@ -168,14 +170,22 @@ def build_package(args: argparse.Namespace, workspace_root: Path, output_locres:
             path.unlink()
 
     run_command([unreal_pak, str(pak_output), f"-create={response_file}"])
-    run_command([retoc, "to-zen", "--version", args.ue_version, str(pak_output), str(utoc_output)])
+
+    if args.package_mode == "IOStore":
+        retoc = resolve_tool(
+            args.retoc,
+            "RETOC_EXE",
+            workspace_root / "tools" / "retoc" / "retoc.exe",
+        )
+        run_command([retoc, "to-zen", "--version", args.ue_version, str(pak_output), str(utoc_output)])
 
     if args.deploy_to_game and args.game_paks_dir:
         game_paks_dir = Path(args.game_paks_dir)
         game_paks_dir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(pak_output, game_paks_dir / pak_output.name)
-        shutil.copy2(utoc_output, game_paks_dir / utoc_output.name)
-        shutil.copy2(ucas_output, game_paks_dir / ucas_output.name)
+        if args.package_mode == "IOStore":
+            shutil.copy2(utoc_output, game_paks_dir / utoc_output.name)
+            shutil.copy2(ucas_output, game_paks_dir / ucas_output.name)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -193,6 +203,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--game-name", default="MyUnrealGame")
     parser.add_argument("--output-dir", default="./pak-output")
     parser.add_argument("--staging-dir", default="./pak-staging/locmod")
+    parser.add_argument("--package-mode", choices=["Loose", "Pak", "IOStore"], default="Pak")
+    parser.add_argument("--omit-locmeta", action="store_false", dest="include_locmeta", default=True)
     parser.add_argument("--game-paks-dir")
     parser.add_argument("--ue-version", default="UE5_6")
     parser.add_argument("--unreal-locres")
@@ -212,6 +224,8 @@ def main() -> int:
         parser.error("--translation-csv is required when --translation-format csv is used")
 
     workspace_root = Path(args.workspace_root).resolve()
+    if args.package_mode == "Loose" and args.deploy_to_game:
+        parser.error("--deploy-to-game is only supported for Pak and IOStore modes")
     output_locres = build_locres(args, workspace_root)
     build_package(args, workspace_root, output_locres)
     print(f"Built localization package from {args.translation_format}: {output_locres}")

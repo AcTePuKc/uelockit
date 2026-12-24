@@ -53,7 +53,12 @@ FModel е полезен главно за discovery и context, не за rebui
 - да inspect-ваш или обработваш Unreal game content на IO Store база
 - да конвертираш packaging outputs, когато играта очаква `.utoc` и `.ucas`
 
-В този toolkit `retoc` е част от packaging stage-а.
+В този toolkit `retoc` е нужен само при `IOStore` packaging mode. Нормален `Pak` build не изисква `retoc`.
+
+Поддържани packaging режими:
+- `Loose` — stage-ва localization folder-а без package
+- `Pak` — създава нормален `.pak` чрез `UnrealPak`
+- `IOStore` — създава `.pak`, после `.utoc` и `.ucas` чрез `retoc`
 
 ### UnrealLocres
 

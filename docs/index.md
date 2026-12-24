@@ -32,6 +32,7 @@ It is intended for translators and modders who want a repeatable workflow for:
 - [Tools](./tools.md)
 - [IO Store Packaging](./iostore-packaging.md)
 - [Release Checklist](./release-checklist.md)
+- [Troubleshooting](./troubleshooting.md)
 - [Docs Localization Plan](./docs-localization-plan.md)
 
 ## Supported workflow

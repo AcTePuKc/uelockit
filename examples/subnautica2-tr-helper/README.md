@@ -47,6 +47,8 @@ Expected output:
 
 This helper expects the Turkish translation JSON in the nested export format and converts it into a working row-based JSON automatically.
 
+This is intentionally a game-specific adapter: Subnautica 2's nested Turkish export needs `import_nested_json.py` before the shared row-based workflow can be used. For ordinary Unreal localization projects, start with the root `tools/` scripts and the main [quickstart](../../docs/quickstart.md) instead.
+
 JSON is the recommended editing format.
 
 CSV is also generated for translators who prefer spreadsheet-style editing.

@@ -4,6 +4,9 @@
     CultureFolder = "bg"
     CultureCode = "bg-BG"
     PackageName = "MyUnrealGame-LocMod_P"
+    # Loose = staged files only, Pak = .pak, IOStore = .pak plus .utoc/.ucas
+    PackageMode = "Pak"
+    IncludeLocmeta = $true
 
     # Important:
     # LocalizationTargetName is usually the localization table/file base name,

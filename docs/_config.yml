@@ -5,9 +5,9 @@ markdown: kramdown
 plugins:
   - jekyll-seo-tag
 header_pages:
-  - README.md
-  - docs/index.md
-  - docs/quickstart.md
-  - docs/workflow.md
-  - docs/tools.md
-  - docs/iostore-packaging.md
+  - index.md
+  - quickstart.md
+  - workflow.md
+  - tools.md
+  - iostore-packaging.md
+  - troubleshooting.md

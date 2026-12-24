@@ -205,15 +205,16 @@ python .\tools\check_source_update.py `
 ```powershell
 & .\tools\build-standalone-locmod.ps1 `
   -ConfigPath .\config\UELocKit.config.psd1 `
-  -TranslationFormat json
+  -TranslationFormat json `
+  -PackageMode Pak
 ```
 
-Това генерира:
-- преведен `.locres`
-- `.locmeta`
-- `.pak`
-- `.utoc`
-- `.ucas`
+Избери режим според играта:
+- `Loose` — stage-ва localization файловете без package
+- `Pak` — създава нормален `.pak`
+- `IOStore` — създава `.pak`, после `.utoc` и `.ucas` чрез `retoc`
+
+`DeployToGame` е изключен по подразбиране. Добави `-DeployToGame $true` само след като провериш точната папка и naming convention на играта.
 
 ## 10. За името на output пакета
 

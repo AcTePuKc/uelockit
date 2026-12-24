@@ -157,8 +157,11 @@ python .\tools\check_source_update.py `
 ```powershell
 & .\tools\build-standalone-locmod.ps1 `
   -ConfigPath .\config\UELocKit.config.psd1 `
-  -TranslationFormat json
+  -TranslationFormat json `
+  -PackageMode Pak
 ```
+
+Използвай `-PackageMode IOStore` само ако играта изисква `.utoc` и `.ucas`. За loose localization файлове използвай `-PackageMode Loose`.
 
 Изграждане без автоматичен deploy:
 

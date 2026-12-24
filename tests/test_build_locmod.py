@@ -1,0 +1,159 @@
+import argparse
+import tempfile
+import unittest
+from unittest.mock import patch
+from pathlib import Path
+
+from tools import build_locmod
+from tools import check_source_update
+from tools import translation_io
+
+
+class BuildLocmodTests(unittest.TestCase):
+    def test_parser_exposes_packaging_modes(self):
+        parser = build_locmod.build_parser()
+        args = parser.parse_args([
+            "--source-locres", "source.locres",
+            "--output-locres", "output.locres",
+            "--translation-json", "translation.json",
+            "--package-mode", "Loose",
+        ])
+        self.assertEqual(args.package_mode, "Loose")
+
+    def test_loose_mode_stages_files_without_external_packaging_tools(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            output_locres = root / "output" / "Game.bg.locres"
+            output_locres.parent.mkdir(parents=True)
+            output_locres.write_bytes(b"locres")
+
+            args = argparse.Namespace(
+                output_dir=str(root / "pak-output"),
+                staging_dir=str(root / "pak-staging"),
+                game_name="ExampleGame",
+                localization_target="Game",
+                culture_folder="bg",
+                culture_code="bg-BG",
+                package_name="ExampleGame-LocMod_P",
+                package_mode="Loose",
+                unreal_pak=None,
+                retoc=None,
+                ue_version="UE5_6",
+                deploy_to_game=False,
+                game_paks_dir=None,
+                include_locmeta=True,
+            )
+
+            build_locmod.build_package(args, root, output_locres)
+
+            staged = root / "pak-staging" / "ExampleGame-LocMod_P" / "ExampleGame" / "Content" / "Localization" / "Game"
+            self.assertTrue((staged / "Game.locmeta").is_file())
+            self.assertTrue((staged / "bg" / "Game.locres").is_file())
+            self.assertFalse((root / "pak-output" / "ExampleGame-LocMod_P.pak").exists())
+
+    def test_translation_json_rejects_missing_fields(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "translation.json"
+            path.write_text('[{"key": "Menu.Play", "source": "Play"}]', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                translation_io.load_json_rows(path)
+
+    def test_translation_json_csv_round_trip(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            rows = [{"key": "Menu.Play", "source": "Play", "target": "Играй"}]
+            json_path = root / "translation.json"
+            csv_path = root / "translation.csv"
+            translation_io.write_json_rows(json_path, rows)
+            translation_io.write_csv_rows(csv_path, translation_io.load_json_rows(json_path))
+            self.assertEqual(translation_io.load_csv_rows(csv_path), rows)
+
+    def test_source_update_detects_added_removed_and_changed_keys(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            working_path = root / "working.json"
+            source_path = root / "source.json"
+            working_path.write_text(
+                '[{"key": "Menu/Play", "source": "Play", "target": "Играй"}, '
+                '{"key": "Menu/Quit", "source": "Quit", "target": "Изход"}]',
+                encoding="utf-8",
+            )
+            source_path.write_text(
+                '{"Menu": {"Play": "Start", "New": "New"}}',
+                encoding="utf-8",
+            )
+            working = check_source_update.load_working_rows(working_path)
+            source = check_source_update.load_flat_source_rows(source_path)
+            working_map = {row["key"]: row for row in working}
+            self.assertEqual(set(source) - set(working_map), {"Menu/New"})
+            self.assertEqual(set(working_map) - set(source), {"Menu/Quit"})
+            self.assertEqual(source["Menu/Play"], "Start")
+
+    def test_pak_mode_does_not_invoke_retoc(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "tools").mkdir()
+            output_locres = root / "Game.bg.locres"
+            output_locres.write_bytes(b"locres")
+            args = self._package_args(root, "Pak")
+
+            with patch("tools.build_locmod.run_command") as run_command:
+                build_locmod.build_package(args, root, output_locres)
+
+            self.assertEqual(run_command.call_count, 1)
+            self.assertIn("UnrealPak.exe", run_command.call_args.args[0][0])
+
+    def test_iostore_mode_invokes_retoc_after_unrealpak(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "tools").mkdir()
+            output_locres = root / "Game.bg.locres"
+            output_locres.write_bytes(b"locres")
+            args = self._package_args(root, "IOStore")
+
+            with patch("tools.build_locmod.run_command") as run_command:
+                build_locmod.build_package(args, root, output_locres)
+
+            self.assertEqual(run_command.call_count, 2)
+            self.assertIn("UnrealPak.exe", run_command.call_args_list[0].args[0][0])
+            self.assertIn("retoc.exe", run_command.call_args_list[1].args[0][0])
+
+    def test_response_file_uses_localization_target_mount_path(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "tools").mkdir()
+            output_locres = root / "Shared.ru.locres"
+            output_locres.write_bytes(b"locres")
+            args = self._package_args(root, "Pak")
+            args.localization_target = "Shared"
+            args.culture_folder = "ru"
+
+            with patch("tools.build_locmod.run_command"):
+                build_locmod.build_package(args, root, output_locres)
+
+            response = (root / "tools" / "filelist-ExampleGame-LocMod_P.txt").read_text(encoding="ascii")
+            self.assertIn("Content/Localization/Shared/ru/Shared.locres", response)
+            self.assertIn("Content/Localization/Shared/Shared.locmeta", response)
+
+    @staticmethod
+    def _package_args(root: Path, package_mode: str) -> argparse.Namespace:
+        return argparse.Namespace(
+            output_dir=str(root / "pak-output"),
+            staging_dir=str(root / "pak-staging"),
+            game_name="ExampleGame",
+            localization_target="Game",
+            culture_folder="bg",
+            culture_code="bg-BG",
+            package_name="ExampleGame-LocMod_P",
+            package_mode=package_mode,
+            unreal_pak="UnrealPak.exe",
+            retoc="retoc.exe",
+            ue_version="UE5_6",
+            deploy_to_game=False,
+            game_paks_dir=None,
+                include_locmeta=True,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -186,6 +186,17 @@ If you prefer to work in CSV, you can.
 Example:
 - `working/Game.bg.csv`
 
+A working JSON file is a list of rows with the original key, source text, and translated target text:
+
+```json
+[
+  {"key": "Menu.Play", "source": "Play", "target": "Играй"},
+  {"key": "Menu.Quit", "source": "Quit", "target": "Изход"}
+]
+```
+
+Keep the `key` and `source` values intact unless you deliberately need to refresh the source data; translate `target`.
+
 You can convert between the two formats at any time:
 
 ```powershell
@@ -232,15 +243,29 @@ If there are no changes, you can keep translating in the same workspace.
 ```powershell
 & .\tools\build-standalone-locmod.ps1 `
   -ConfigPath .\config\UELocKit.config.psd1 `
-  -TranslationFormat json
+  -TranslationFormat json `
+  -PackageMode Pak
 ```
 
-This generates:
-- translated `.locres`
-- `.locmeta`
-- `.pak`
-- `.utoc`
-- `.ucas`
+Use `-PackageMode Loose` to stage files without creating a package, `-PackageMode Pak` for a normal `.pak`, or `-PackageMode IOStore` to also generate `.utoc` and `.ucas` with `retoc`. See the [packaging matrix](./iostore-packaging.md#packaging-matrix) before deploying.
+
+The staged files use this Unreal layout inside the package:
+
+```text
+<GameName>/Content/Localization/<target>/
+├── <target>.locmeta
+└── bg/
+    └── <target>.locres
+```
+
+For example, a build with the sample config may produce:
+
+```text
+pak-output/MyUnrealGame-LocMod_P.pak
+pak-output/MyUnrealGame-LocMod_P.utoc
+pak-output/MyUnrealGame-LocMod_P.ucas
+pak-output/Game.locmeta
+```
 
 ## 11. About the output package name
 
@@ -272,6 +297,10 @@ If a specific game turns out to care about load order, chunk naming, or platform
 - bundled third-party tools
 
 You must supply those yourself.
+
+If the game supports loose localization files, test the matching `Content/Localization/Game/...` folder first. If it requires a mod pak, place the `.pak` where that game loads mods—commonly `Content/Paks/~mods`—and make sure its filename/load order follows the game's convention. A valid pak can still be ignored when the game enforces pak signatures; signature bypasses are game- and launcher-specific and are outside UELocKit.
+
+Adding a culture to `.locmeta` does not guarantee that the game will expose it in its language menu. If the game uses a fixed culture list, override an existing culture that the game already selects and record that requirement for the project.
 
 <nav class="doc-nav">
   <a href="{{ '/i18n/bg/quickstart/' | relative_url }}">Read this page in Bulgarian</a>

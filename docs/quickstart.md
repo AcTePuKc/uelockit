@@ -16,6 +16,14 @@ permalink: /quickstart/
 
 This is the shortest path from a source `.locres` file to a buildable translation workspace.
 
+If you want guided prompts, start with the interactive wizard. Use `--dry-run` first to review the command it will generate:
+
+```powershell
+python .\tools\interactive_build.py --dry-run
+```
+
+Run it without `--dry-run` when the command looks correct.
+
 Prerequisites:
 - Python `3.10` or newer
 - PowerShell

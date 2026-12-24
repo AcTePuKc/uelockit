@@ -61,6 +61,14 @@ UELocKit provides scripts and documentation; you provide:
 
 ## Start here
 
+For a guided first run, preview the generated command before executing it:
+
+```powershell
+python .\tools\interactive_build.py --dry-run
+```
+
+Then:
+
 1. Read [docs/tools.md](./docs/tools.md)
 2. Read [docs/quickstart.md](./docs/quickstart.md)
 3. Copy [config/UELocKit.sample.config.psd1](./config/UELocKit.sample.config.psd1) to `config/UELocKit.config.psd1`

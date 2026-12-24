@@ -9,6 +9,7 @@ from tools import check_source_update
 from tools import interactive_build
 from tools import translation_io
 from uelockit.discovery import detect_package_mode
+from uelockit.models import ProjectSettings
 
 
 class BuildLocmodTests(unittest.TestCase):
@@ -58,6 +59,14 @@ class BuildLocmodTests(unittest.TestCase):
         self.assertIn("101", command)
         self.assertIn("Shared", command)
         self.assertIn("--omit-locmeta", command)
+
+    def test_project_settings_round_trip_and_validation(self):
+        settings = ProjectSettings(targets=["101", "Shared"], package_mode="Pak")
+        self.assertEqual(settings.validate(), [])
+        restored = ProjectSettings.from_dict(settings.to_dict())
+        self.assertEqual(restored.targets, ["101", "Shared"])
+        invalid = ProjectSettings(targets=[], package_mode="Unknown")
+        self.assertEqual(len(invalid.validate()), 2)
 
     def test_loose_mode_stages_files_without_external_packaging_tools(self):
         with tempfile.TemporaryDirectory() as temp_dir:

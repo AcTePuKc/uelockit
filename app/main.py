@@ -1,0 +1,166 @@
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+SRC_ROOT = Path(__file__).resolve().parent.parent / "src"
+if str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
+
+from uelockit.models import ProjectSettings
+
+
+def command_preview(settings: ProjectSettings) -> str:
+    repo_root = Path(__file__).resolve().parent.parent
+    script = repo_root / "tools" / "build_locmod.py"
+    args = [
+        sys.executable,
+        str(script),
+        "--targets",
+        *settings.targets,
+        "--workspace-root",
+        settings.workspace_root,
+        "--translation-format",
+        settings.translation_format,
+        "--culture-folder",
+        settings.culture_folder,
+        "--culture-code",
+        settings.culture_code,
+        "--translation-culture",
+        settings.translation_culture,
+        "--package-name",
+        settings.package_name,
+        "--game-name",
+        settings.game_name,
+        "--package-mode",
+        settings.package_mode,
+        "--source-pattern",
+        settings.source_pattern,
+        "--translation-pattern",
+        settings.translation_pattern,
+        "--output-pattern",
+        settings.output_pattern,
+        "--output-dir",
+        settings.output_dir,
+        "--staging-dir",
+        settings.staging_dir,
+    ]
+    if settings.game_paks_dir:
+        args.extend(["--game-paks-dir", settings.game_paks_dir])
+    return " ".join(f'"{arg}"' if " " in arg else arg for arg in args)
+
+
+def run_app() -> int:
+    try:
+        from PySide6.QtWidgets import (
+            QApplication,
+            QFileDialog,
+            QFormLayout,
+            QHBoxLayout,
+            QLabel,
+            QLineEdit,
+            QMainWindow,
+            QPushButton,
+            QTextEdit,
+            QVBoxLayout,
+            QWidget,
+            QComboBox,
+        )
+    except ImportError:
+        print("PySide6 is not installed. Install the optional GUI dependencies with: pip install -e \".[gui]\"")
+        return 2
+
+    class SetupWindow(QMainWindow):
+        def __init__(self) -> None:
+            super().__init__()
+            self.setWindowTitle("UELocKit Project Setup")
+            self.resize(760, 620)
+            self.settings = ProjectSettings()
+
+            central = QWidget()
+            outer = QVBoxLayout(central)
+            form = QFormLayout()
+            self.workspace = QLineEdit(self.settings.workspace_root)
+            workspace_row = QHBoxLayout()
+            workspace_row.addWidget(self.workspace)
+            browse = QPushButton("Browse")
+            browse.clicked.connect(self.browse_workspace)
+            workspace_row.addWidget(browse)
+            form.addRow("Workspace", workspace_row)
+            self.game_name = QLineEdit(self.settings.game_name)
+            form.addRow("Game name", self.game_name)
+            self.targets = QLineEdit(", ".join(self.settings.targets))
+            form.addRow("Targets", self.targets)
+            self.culture_folder = QLineEdit(self.settings.culture_folder)
+            form.addRow("Package culture folder", self.culture_folder)
+            self.culture_code = QLineEdit(self.settings.culture_code)
+            form.addRow("Package culture code", self.culture_code)
+            self.translation_culture = QLineEdit(self.settings.translation_culture)
+            form.addRow("Translation filename culture", self.translation_culture)
+            self.package_name = QLineEdit(self.settings.package_name)
+            form.addRow("Package name", self.package_name)
+            self.package_mode = QComboBox()
+            self.package_mode.addItems(["Auto", "Loose", "Pak", "IOStore"])
+            self.package_mode.setCurrentText(self.settings.package_mode)
+            form.addRow("Package mode", self.package_mode)
+            outer.addLayout(form)
+
+            buttons = QHBoxLayout()
+            preview = QPushButton("Preview command")
+            preview.clicked.connect(self.preview)
+            save = QPushButton("Save project")
+            save.clicked.connect(self.save_project)
+            buttons.addWidget(preview)
+            buttons.addWidget(save)
+            outer.addLayout(buttons)
+            self.status = QLabel("Configure the project, then preview the command before building.")
+            outer.addWidget(self.status)
+            self.preview_text = QTextEdit()
+            self.preview_text.setReadOnly(True)
+            outer.addWidget(self.preview_text)
+            self.setCentralWidget(central)
+
+        def collect_settings(self) -> ProjectSettings:
+            return ProjectSettings(
+                workspace_root=self.workspace.text(),
+                game_name=self.game_name.text(),
+                targets=[item.strip() for item in self.targets.text().split(",") if item.strip()],
+                culture_folder=self.culture_folder.text(),
+                culture_code=self.culture_code.text(),
+                translation_culture=self.translation_culture.text(),
+                package_name=self.package_name.text(),
+                package_mode=self.package_mode.currentText(),
+            )
+
+        def browse_workspace(self) -> None:
+            selected = QFileDialog.getExistingDirectory(self, "Select UELocKit workspace")
+            if selected:
+                self.workspace.setText(selected)
+
+        def preview(self) -> None:
+            self.settings = self.collect_settings()
+            errors = self.settings.validate()
+            if errors:
+                self.status.setText("; ".join(errors))
+                return
+            self.status.setText("Command preview ready. No build or deployment was performed.")
+            self.preview_text.setPlainText(command_preview(self.settings))
+
+        def save_project(self) -> None:
+            self.settings = self.collect_settings()
+            errors = self.settings.validate()
+            if errors:
+                self.status.setText("; ".join(errors))
+                return
+            project_path = Path(self.settings.workspace_root) / "uelockit.project.json"
+            self.settings.save(project_path)
+            self.status.setText(f"Saved {project_path}")
+
+    application = QApplication(sys.argv)
+    window = SetupWindow()
+    window.show()
+    return application.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(run_app())

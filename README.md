@@ -75,4 +75,6 @@ UELocKit provides scripts and documentation; you provide:
 
 For a normal pak build, use `-PackageMode Pak`; use `-PackageMode IOStore` only when the game requires `.utoc` and `.ucas`, or `-PackageMode Loose` to stage files without packaging.
 
+For games with several localization targets, use the batch mode documented in [Tools](./docs/tools.md#batch-multi-target-builds) to create one package with all target paths.
+
 For the packaging decision, see [IO Store Packaging](./docs/iostore-packaging.md). In brief: replacing an existing language often needs only the matching `.locres` in a loose folder or `.pak`; adding a new culture may also require `.locmeta`; `.utoc` and `.ucas` are only needed when the target game actually uses IO Store. Put a working `.pak` in the game's `Content/Paks/~mods` folder when that game's mod loader uses `~mods`, and follow the game's/community's signature-bypass requirements if signed pak validation blocks it.

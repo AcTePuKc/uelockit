@@ -289,6 +289,8 @@ You can change that in:
 
 If a specific game turns out to care about load order, chunk naming, or platform suffix conventions, document that game-specific rule separately and follow it there.
 
+For projects with multiple localization targets, use the batch entry point described in [Tools](./tools.md#batch-multi-target-builds) so all target paths are packed together.
+
 ## Important note
 
 `UELocKit` does not provide:

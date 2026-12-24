@@ -135,6 +135,32 @@ class BuildLocmodTests(unittest.TestCase):
             self.assertIn("Content/Localization/Shared/ru/Shared.locres", response)
             self.assertIn("Content/Localization/Shared/Shared.locmeta", response)
 
+    def test_batch_targets_share_one_package_and_mount_root(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "tools").mkdir()
+            shared_locres = root / "Shared.ru.locres"
+            episode_locres = root / "101.ru.locres"
+            shared_locres.write_bytes(b"shared")
+            episode_locres.write_bytes(b"episode")
+            args = self._package_args(root, "Pak")
+            args.package_name = "Dispatch_BG_P"
+            args.game_name = "Dispatch"
+            args.culture_folder = "ru"
+            args.include_locmeta = False
+
+            with patch("tools.build_locmod.run_command") as run_command:
+                build_locmod.build_package_targets(
+                    args,
+                    root,
+                    [("Shared", shared_locres), ("101", episode_locres)],
+                )
+
+            response = (root / "tools" / "filelist-Dispatch_BG_P.txt").read_text(encoding="ascii")
+            self.assertIn("Localization/Shared/ru/Shared.locres", response)
+            self.assertIn("Localization/101/ru/101.locres", response)
+            self.assertEqual(run_command.call_count, 1)
+
     @staticmethod
     def _package_args(root: Path, package_mode: str) -> argparse.Namespace:
         return argparse.Namespace(

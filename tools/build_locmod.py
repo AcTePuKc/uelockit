@@ -128,25 +128,49 @@ def build_locres(args: argparse.Namespace, workspace_root: Path) -> Path:
     return output_locres
 
 
-def build_package(args: argparse.Namespace, workspace_root: Path, output_locres: Path) -> None:
+def _resolve_pattern(workspace_root: Path, pattern: str, target: str, culture_folder: str, translation_culture: str) -> Path:
+    value = pattern.format(
+        target=target,
+        culture_folder=culture_folder,
+        translation_culture=translation_culture,
+    )
+    path = Path(value)
+    return path if path.is_absolute() else workspace_root / path
+
+
+def build_package_targets(
+    args: argparse.Namespace,
+    workspace_root: Path,
+    target_outputs: list[tuple[str, Path]],
+) -> None:
     include_locmeta = getattr(args, "include_locmeta", True)
     output_dir = Path(args.output_dir)
     staging_root = Path(args.staging_dir) / args.package_name
-    staging_localization_dir = staging_root / args.game_name / "Content" / "Localization" / args.localization_target
-    staging_culture_dir = staging_localization_dir / args.culture_folder
     response_file = workspace_root / "tools" / f"filelist-{args.package_name}.txt"
     pak_output = output_dir / f"{args.package_name}.pak"
     utoc_output = output_dir / f"{args.package_name}.utoc"
     ucas_output = output_dir / f"{args.package_name}.ucas"
-    locmeta_output = output_dir / f"{args.localization_target}.locmeta"
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    staging_culture_dir.mkdir(parents=True, exist_ok=True)
 
-    shutil.copy2(output_locres, staging_culture_dir / f"{args.localization_target}.locres")
-    if include_locmeta:
-        build_locmeta(locmeta_output, args.culture_code, args.localization_target)
-        shutil.copy2(locmeta_output, staging_localization_dir / f"{args.localization_target}.locmeta")
+    response_lines: list[str] = []
+    for localization_target, output_locres in target_outputs:
+        staging_localization_dir = staging_root / args.game_name / "Content" / "Localization" / localization_target
+        staging_culture_dir = staging_localization_dir / args.culture_folder
+        staging_culture_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(output_locres, staging_culture_dir / f"{localization_target}.locres")
+
+        if include_locmeta:
+            locmeta_output = output_dir / f"{localization_target}.locmeta"
+            build_locmeta(locmeta_output, args.culture_code, localization_target)
+            shutil.copy2(locmeta_output, staging_localization_dir / f"{localization_target}.locmeta")
+            response_lines.append(
+                f'"{staging_localization_dir / f"{localization_target}.locmeta"}" "../../../{args.game_name}/Content/Localization/{localization_target}/{localization_target}.locmeta"'
+            )
+
+        response_lines.append(
+            f'"{staging_culture_dir / f"{localization_target}.locres"}" "../../../{args.game_name}/Content/Localization/{localization_target}/{args.culture_folder}/{localization_target}.locres"'
+        )
 
     if args.package_mode == "Loose":
         print(f"Staged loose localization files: {staging_root}")
@@ -157,12 +181,6 @@ def build_package(args: argparse.Namespace, workspace_root: Path, output_locres:
         "UNREALPAK_EXE",
         workspace_root / "tools" / "UnrealPak.exe",
     )
-    response_lines = [
-        f'"{staging_localization_dir / f"{args.localization_target}.locmeta"}" "../../../{args.game_name}/Content/Localization/{args.localization_target}/{args.localization_target}.locmeta"',
-        f'"{staging_culture_dir / f"{args.localization_target}.locres"}" "../../../{args.game_name}/Content/Localization/{args.localization_target}/{args.culture_folder}/{args.localization_target}.locres"',
-    ]
-    if not include_locmeta:
-        response_lines = response_lines[1:]
     response_file.write_text("\n".join(response_lines) + "\n", encoding="ascii")
 
     for path in (pak_output, utoc_output, ucas_output):
@@ -188,15 +206,55 @@ def build_package(args: argparse.Namespace, workspace_root: Path, output_locres:
             shutil.copy2(ucas_output, game_paks_dir / ucas_output.name)
 
 
+def build_package(args: argparse.Namespace, workspace_root: Path, output_locres: Path) -> None:
+    build_package_targets(args, workspace_root, [(args.localization_target, output_locres)])
+
+
+def build_batch(args: argparse.Namespace, workspace_root: Path) -> list[Path]:
+    translation_culture = args.translation_culture or args.culture_folder
+    output_locres_paths: list[Path] = []
+    target_outputs: list[tuple[str, Path]] = []
+
+    for target in args.targets:
+        target_args = argparse.Namespace(**vars(args))
+        target_args.source_locres = _resolve_pattern(
+            workspace_root, args.source_pattern, target, args.culture_folder, translation_culture
+        )
+        target_args.output_locres = _resolve_pattern(
+            workspace_root, args.output_pattern, target, args.culture_folder, translation_culture
+        )
+        translation_path = _resolve_pattern(
+            workspace_root, args.translation_pattern, target, args.culture_folder, translation_culture
+        )
+        if args.translation_format == "json":
+            target_args.translation_json = translation_path
+            target_args.translation_csv = None
+        else:
+            target_args.translation_csv = translation_path
+            target_args.translation_json = None
+
+        output_locres = build_locres(target_args, workspace_root)
+        output_locres_paths.append(output_locres)
+        target_outputs.append((target, output_locres))
+
+    build_package_targets(args, workspace_root, target_outputs)
+    return output_locres_paths
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Cross-platform-ish orchestration for UELocKit builds.")
     parser.add_argument("--workspace-root", default=".")
     parser.add_argument("--translation-format", choices=["json", "csv"], default="json")
-    parser.add_argument("--source-locres", required=True)
+    parser.add_argument("--source-locres")
     parser.add_argument("--translation-json")
     parser.add_argument("--translation-csv")
-    parser.add_argument("--output-locres", required=True)
+    parser.add_argument("--output-locres")
     parser.add_argument("--localization-target", default="Game")
+    parser.add_argument("--targets", nargs="+", help="Build multiple localization targets into one package")
+    parser.add_argument("--source-pattern", default="source/{target}.en.locres")
+    parser.add_argument("--translation-pattern", default="working/{target}.{translation_culture}.json")
+    parser.add_argument("--output-pattern", default="output/{target}.{culture_folder}.locres")
+    parser.add_argument("--translation-culture")
     parser.add_argument("--culture-folder", default="bg")
     parser.add_argument("--culture-code", default="bg-BG")
     parser.add_argument("--package-name", default="MyUnrealGame-LocMod_P")
@@ -218,17 +276,27 @@ def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
 
-    if args.translation_format == "json" and not args.translation_json:
-        parser.error("--translation-json is required when --translation-format json is used")
-    if args.translation_format == "csv" and not args.translation_csv:
-        parser.error("--translation-csv is required when --translation-format csv is used")
+    if args.targets:
+        if args.source_locres or args.output_locres or args.translation_json or args.translation_csv:
+            parser.error("Batch mode uses --source-pattern, --translation-pattern, and --output-pattern")
+    else:
+        if not args.source_locres or not args.output_locres:
+            parser.error("--source-locres and --output-locres are required unless --targets is used")
+        if args.translation_format == "json" and not args.translation_json:
+            parser.error("--translation-json is required when --translation-format json is used")
+        if args.translation_format == "csv" and not args.translation_csv:
+            parser.error("--translation-csv is required when --translation-format csv is used")
 
     workspace_root = Path(args.workspace_root).resolve()
     if args.package_mode == "Loose" and args.deploy_to_game:
         parser.error("--deploy-to-game is only supported for Pak and IOStore modes")
-    output_locres = build_locres(args, workspace_root)
-    build_package(args, workspace_root, output_locres)
-    print(f"Built localization package from {args.translation_format}: {output_locres}")
+    if args.targets:
+        output_locres_paths = build_batch(args, workspace_root)
+        print(f"Built batch localization package for {len(output_locres_paths)} targets")
+    else:
+        output_locres = build_locres(args, workspace_root)
+        build_package(args, workspace_root, output_locres)
+        print(f"Built localization package from {args.translation_format}: {output_locres}")
     return 0
 
 

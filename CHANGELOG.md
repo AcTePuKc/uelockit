@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added batch multi-target packaging with configurable source, translation, and output patterns.
+
 ## 0.1.1 - 2026-12-24
 
 ### Added

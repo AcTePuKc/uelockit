@@ -65,6 +65,26 @@ The standalone builders support three modes:
 
 Deployment is opt-in. Add `-DeployToGame $true` only after checking the target game's paths and packaging requirements.
 
+### Batch multi-target builds
+
+Use `--targets` when one pak must contain several localization targets. The default patterns expect files such as `source/101.en.locres` and `working/101.bg.json`:
+
+```powershell
+python .\tools\build_locmod.py `
+  --targets 101 102 Shared `
+  --translation-format json `
+  --culture-folder ru `
+  --culture-code ru-RU `
+  --translation-culture bg `
+  --package-name Dispatch_BG_P `
+  --game-name Dispatch `
+  --package-mode Pak `
+  --unreal-locres .\tools\UnrealLocres.exe `
+  --unreal-pak .\tools\UnrealPak.exe
+```
+
+Customize the input/output naming with `--source-pattern`, `--translation-pattern`, and `--output-pattern`. Available placeholders are `{target}`, `{culture_folder}`, and `{translation_culture}`. Batch mode creates one package and one response file, preserving each target's mount path.
+
 Validate a local config before building:
 
 ```powershell

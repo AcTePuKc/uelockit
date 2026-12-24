@@ -5,26 +5,18 @@ import json
 import sys
 from pathlib import Path
 
+SRC_ROOT = Path(__file__).resolve().parent.parent / "src"
+if str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
+
+from uelockit.localization import compare_source_update, load_flat_source_rows
+
 
 def load_working_rows(path: Path) -> list[dict[str, str]]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, list):
         raise ValueError(f"Working JSON must contain a list of rows: {path}")
     return data
-
-
-def load_flat_source_rows(path: Path) -> dict[str, str]:
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError(f"Source Game.json must contain a namespace dictionary: {path}")
-
-    flat: dict[str, str] = {}
-    for namespace, payload in data.items():
-        if not isinstance(payload, dict):
-            continue
-        for key, value in payload.items():
-            flat[f"{namespace}/{key}"] = "" if value is None else str(value)
-    return flat
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -60,15 +52,10 @@ def main() -> int:
     working_rows = load_working_rows(args.working)
     source_map = load_flat_source_rows(args.source_json)
 
-    working_map = {row["key"]: row for row in working_rows}
-    working_keys = set(working_map)
-    source_keys = set(source_map)
-
-    added = sorted(source_keys - working_keys)
-    removed = sorted(working_keys - source_keys)
-    changed = sorted(
-        key for key in (working_keys & source_keys) if working_map[key].get("source", "") != source_map[key]
-    )
+    diff = compare_source_update(working_rows, source_map)
+    added = diff["added"]
+    removed = diff["removed"]
+    changed = diff["changed"]
 
     print(f"Working rows:          {len(working_rows)}")
     print(f"Source rows:           {len(source_map)}")

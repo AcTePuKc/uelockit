@@ -2,6 +2,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import TypedDict
+
+
+class SourceUpdateDiff(TypedDict):
+    added: list[str]
+    removed: list[str]
+    changed: list[str]
 
 
 def load_json_rows(path: str | Path) -> list[dict[str, str]]:
@@ -34,3 +41,32 @@ def row_status(row: dict[str, str]) -> str:
     if target == source:
         return "unchanged"
     return "translated"
+
+
+def load_flat_source_rows(path: str | Path) -> dict[str, str]:
+    source = Path(path)
+    data = json.loads(source.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"Source Game.json must contain a namespace dictionary: {source}")
+
+    flat: dict[str, str] = {}
+    for namespace, payload in data.items():
+        if not isinstance(payload, dict):
+            continue
+        for key, value in payload.items():
+            flat[f"{namespace}/{key}"] = "" if value is None else str(value)
+    return flat
+
+
+def compare_source_update(rows: list[dict[str, str]], source_map: dict[str, str]) -> SourceUpdateDiff:
+    working_map = {row["key"]: row for row in rows}
+    working_keys = set(working_map)
+    source_keys = set(source_map)
+    return {
+        "added": sorted(source_keys - working_keys),
+        "removed": sorted(working_keys - source_keys),
+        "changed": sorted(
+            key for key in (working_keys & source_keys)
+            if working_map[key].get("source", "") != source_map[key]
+        ),
+    }

@@ -9,7 +9,12 @@ from tools import check_source_update
 from tools import interactive_build
 from tools import translation_io
 from uelockit.discovery import detect_package_mode
-from uelockit.localization import load_json_rows, row_status, save_json_rows
+from uelockit.localization import (
+    compare_source_update,
+    load_json_rows,
+    row_status,
+    save_json_rows,
+)
 from uelockit.models import ProjectSettings
 
 
@@ -80,6 +85,14 @@ class BuildLocmodTests(unittest.TestCase):
             save_json_rows(path, rows)
             self.assertEqual(load_json_rows(path), rows)
             self.assertEqual([row_status(row) for row in rows], ["empty", "unchanged", "translated"])
+
+    def test_source_update_core_diff(self):
+        rows = [
+            {"key": "Menu/Play", "source": "Play", "target": "Играй"},
+            {"key": "Menu/Quit", "source": "Quit", "target": "Изход"},
+        ]
+        diff = compare_source_update(rows, {"Menu/Play": "Start", "Menu/New": "New"})
+        self.assertEqual(diff, {"added": ["Menu/New"], "removed": ["Menu/Quit"], "changed": ["Menu/Play"]})
 
     def test_loose_mode_stages_files_without_external_packaging_tools(self):
         with tempfile.TemporaryDirectory() as temp_dir:

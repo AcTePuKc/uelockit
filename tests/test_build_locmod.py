@@ -8,6 +8,7 @@ from tools import build_locmod
 from tools import check_source_update
 from tools import interactive_build
 from tools import translation_io
+from uelockit.discovery import detect_package_mode
 
 
 class BuildLocmodTests(unittest.TestCase):
@@ -23,15 +24,15 @@ class BuildLocmodTests(unittest.TestCase):
 
     def test_auto_mode_requires_a_game_paks_directory(self):
         with self.assertRaises(ValueError):
-            build_locmod.detect_package_mode(None)
+            detect_package_mode(None)
 
     def test_auto_mode_detects_iostore_only_with_both_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             paks_dir = Path(temp_dir)
             (paks_dir / "pakchunk0.utoc").write_bytes(b"")
-            self.assertEqual(build_locmod.detect_package_mode(str(paks_dir)), "Pak")
+            self.assertEqual(detect_package_mode(str(paks_dir)), "Pak")
             (paks_dir / "pakchunk0.ucas").write_bytes(b"")
-            self.assertEqual(build_locmod.detect_package_mode(str(paks_dir)), "IOStore")
+            self.assertEqual(detect_package_mode(str(paks_dir)), "IOStore")
 
     def test_interactive_wizard_builds_batch_command(self):
         values = {

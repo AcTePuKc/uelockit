@@ -7,9 +7,16 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
+
+SRC_ROOT = Path(__file__).resolve().parent.parent / "src"
+if SRC_ROOT.is_dir() and str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
+
+from uelockit.discovery import detect_package_mode
 
 
 def resolve_tool(explicit: str | None, env_name: str, local_candidate: Path | None) -> str:
@@ -20,17 +27,6 @@ def resolve_tool(explicit: str | None, env_name: str, local_candidate: Path | No
     if local_candidate and local_candidate.exists():
         return str(local_candidate)
     raise FileNotFoundError(f"Could not locate tool. Pass an explicit path or set {env_name}.")
-
-
-def detect_package_mode(game_paks_dir: str | None) -> str:
-    if not game_paks_dir:
-        raise ValueError("PackageMode Auto requires --game-paks-dir")
-    paks_dir = Path(game_paks_dir)
-    if not paks_dir.is_dir():
-        raise FileNotFoundError(f"Game Paks directory not found: {paks_dir}")
-    has_utoc = any(paks_dir.glob("*.utoc"))
-    has_ucas = any(paks_dir.glob("*.ucas"))
-    return "IOStore" if has_utoc and has_ucas else "Pak"
 
 
 def load_rows_from_json(path: Path) -> list[dict[str, str]]:
@@ -301,6 +297,8 @@ def main() -> int:
     workspace_root = Path(args.workspace_root).resolve()
     if args.package_mode == "Auto":
         try:
+            if not args.game_paks_dir:
+                raise ValueError("PackageMode Auto requires --game-paks-dir")
             args.package_mode = detect_package_mode(args.game_paks_dir)
         except (ValueError, FileNotFoundError) as exc:
             parser.error(str(exc))

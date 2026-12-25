@@ -8,6 +8,7 @@ from tools import build_locmod
 from tools import check_source_update
 from tools import interactive_build
 from tools import translation_io
+from app.main import game_name_from_folder
 from uelockit.discovery import detect_package_mode
 from uelockit.localization import (
     compare_source_update,
@@ -73,6 +74,9 @@ class BuildLocmodTests(unittest.TestCase):
         self.assertEqual(restored.targets, ["101", "Shared"])
         invalid = ProjectSettings(targets=[], package_mode="Unknown")
         self.assertEqual(len(invalid.validate()), 2)
+
+    def test_game_name_defaults_to_selected_folder_name(self):
+        self.assertEqual(game_name_from_folder(r"C:\Games\Example Game"), "Example Game")
 
     def test_localization_rows_round_trip_and_status(self):
         with tempfile.TemporaryDirectory() as temp_dir:

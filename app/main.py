@@ -13,6 +13,12 @@ if str(REPO_ROOT) not in sys.path:
 from uelockit.models import ProjectSettings
 
 
+def game_name_from_folder(folder: str) -> str:
+    """Return a readable default game name while leaving the field editable."""
+    selected = Path(folder).expanduser()
+    return selected.name or selected.resolve().name
+
+
 def command_preview(settings: ProjectSettings) -> str:
     repo_root = Path(__file__).resolve().parent.parent
     script = repo_root / "tools" / "build_locmod.py"
@@ -79,6 +85,7 @@ def run_app() -> int:
             self.setWindowTitle("UELocKit Project Setup")
             self.resize(680, 520)
             self.settings = ProjectSettings()
+            self.suggested_game_name = self.settings.game_name
 
             central = QWidget()
             outer = QVBoxLayout(central)
@@ -89,7 +96,7 @@ def run_app() -> int:
             browse = QPushButton("Browse")
             browse.clicked.connect(self.browse_workspace)
             workspace_row.addWidget(browse)
-            form.addRow("Workspace", workspace_row)
+            form.addRow("Game/workspace folder", workspace_row)
             self.game_name = QLineEdit(self.settings.game_name)
             form.addRow("Game name", self.game_name)
             self.targets = QLineEdit(", ".join(self.settings.targets))
@@ -145,9 +152,12 @@ def run_app() -> int:
             )
 
         def browse_workspace(self) -> None:
-            selected = QFileDialog.getExistingDirectory(self, "Select UELocKit workspace")
+            selected = QFileDialog.getExistingDirectory(self, "Select game/workspace folder")
             if selected:
                 self.workspace.setText(selected)
+                if self.game_name.text().strip() in {"", self.suggested_game_name}:
+                    self.game_name.setText(game_name_from_folder(selected))
+                self.suggested_game_name = game_name_from_folder(selected)
 
         def preview(self) -> None:
             self.settings = self.collect_settings()

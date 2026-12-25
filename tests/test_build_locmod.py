@@ -8,7 +8,7 @@ from tools import build_locmod
 from tools import check_source_update
 from tools import interactive_build
 from tools import translation_io
-from app.main import game_name_from_folder
+from app.main import command_arguments, game_name_from_folder
 from uelockit.discovery import detect_package_mode
 from uelockit.localization import (
     compare_source_update,
@@ -77,6 +77,13 @@ class BuildLocmodTests(unittest.TestCase):
 
     def test_game_name_defaults_to_selected_folder_name(self):
         self.assertEqual(game_name_from_folder(r"C:\Games\Example Game"), "Example Game")
+
+    def test_command_arguments_are_executable_without_shell_parsing(self):
+        settings = ProjectSettings(workspace_root=r"C:\Game Projects\Example")
+        args = command_arguments(settings)
+        self.assertTrue(args[0].endswith("python.exe") or args[0].endswith("python"))
+        self.assertIn("--workspace-root", args)
+        self.assertIn(r"C:\Game Projects\Example", args)
 
     def test_localization_rows_round_trip_and_status(self):
         with tempfile.TemporaryDirectory() as temp_dir:

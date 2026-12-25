@@ -19,7 +19,7 @@ def game_name_from_folder(folder: str) -> str:
     return selected.name or selected.resolve().name
 
 
-def command_preview(settings: ProjectSettings) -> str:
+def command_arguments(settings: ProjectSettings) -> list[str]:
     repo_root = Path(__file__).resolve().parent.parent
     script = repo_root / "tools" / "build_locmod.py"
     args = [
@@ -56,7 +56,11 @@ def command_preview(settings: ProjectSettings) -> str:
     ]
     if settings.game_paks_dir:
         args.extend(["--game-paks-dir", settings.game_paks_dir])
-    return " ".join(f'"{arg}"' if " " in arg else arg for arg in args)
+    return args
+
+
+def command_preview(settings: ProjectSettings) -> str:
+    return " ".join(f'"{arg}"' if " " in arg else arg for arg in command_arguments(settings))
 
 
 def run_app() -> int:
@@ -202,7 +206,9 @@ def run_app() -> int:
             if errors:
                 self.status.setText("; ".join(errors))
                 return
-            self.build_window = create_build_panel(self.settings, command_preview(self.settings), self)
+            self.build_window = create_build_panel(
+                self.settings, command_arguments(self.settings), command_preview(self.settings), self
+            )
             self.build_window.resize(760, 430)
             self.build_window.show()
 

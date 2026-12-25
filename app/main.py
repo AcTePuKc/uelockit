@@ -127,12 +127,13 @@ def run_app() -> int:
             form.addRow("Package mode", self.package_mode)
             outer.addLayout(form)
 
-            tools_group = QGroupBox("External tools (optional)")
+            tools_group = QGroupBox("External tools (required to build)")
             tools_form = QFormLayout(tools_group)
             self.unreal_locres = self.tool_row(tools_form, "UnrealLocres", self.settings.unreal_locres)
             self.unreal_pak = self.tool_row(tools_form, "UnrealPak", self.settings.unreal_pak)
             self.retoc = self.tool_row(tools_form, "retoc", self.settings.retoc)
             outer.addWidget(tools_group)
+            outer.addWidget(QLabel("Choose the tools used by this computer. They are saved with the project file."))
 
             buttons = QHBoxLayout()
             preview = QPushButton("Preview command")
@@ -200,7 +201,7 @@ def run_app() -> int:
 
         def preview(self) -> None:
             self.settings = self.collect_settings()
-            errors = self.settings.validate()
+            errors = self.settings.validate(require_tools=True)
             if errors:
                 self.status.setText("; ".join(errors))
                 return
@@ -209,7 +210,7 @@ def run_app() -> int:
 
         def save_project(self) -> None:
             self.settings = self.collect_settings()
-            errors = self.settings.validate()
+            errors = self.settings.validate(require_tools=True)
             if errors:
                 self.status.setText("; ".join(errors))
                 return
@@ -237,7 +238,7 @@ def run_app() -> int:
             from app.build_panel import create_build_panel
 
             self.settings = self.collect_settings()
-            errors = self.settings.validate()
+            errors = self.settings.validate(require_tools=True)
             if errors:
                 self.status.setText("; ".join(errors))
                 return

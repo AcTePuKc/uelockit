@@ -26,7 +26,7 @@ class ProjectSettings:
     unreal_pak: str = ""
     retoc: str = ""
 
-    def validate(self) -> list[str]:
+    def validate(self, require_tools: bool = False) -> list[str]:
         errors: list[str] = []
         if not self.workspace_root.strip():
             errors.append("Workspace root is required")
@@ -40,6 +40,13 @@ class ProjectSettings:
             errors.append("Translation format must be json or csv")
         if not self.culture_folder.strip() or not self.culture_code.strip():
             errors.append("Package culture folder and code are required")
+        if require_tools:
+            if not self.unreal_locres.strip():
+                errors.append("UnrealLocres path is required for the desktop app")
+            if self.package_mode in {"Auto", "Pak", "IOStore"} and not self.unreal_pak.strip():
+                errors.append("UnrealPak path is required for this packaging mode")
+            if self.package_mode in {"Auto", "IOStore"} and not self.retoc.strip():
+                errors.append("retoc path is required for this packaging mode")
         return errors
 
     def to_dict(self) -> dict[str, object]:

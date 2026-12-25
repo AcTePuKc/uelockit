@@ -75,6 +75,7 @@ class BuildLocmodTests(unittest.TestCase):
         self.assertEqual(restored.targets, ["101", "Shared"])
         invalid = ProjectSettings(targets=[], package_mode="Unknown")
         self.assertEqual(len(invalid.validate()), 2)
+        self.assertIn("UnrealLocres path is required for the desktop app", ProjectSettings().validate(require_tools=True))
 
     def test_game_name_defaults_to_selected_folder_name(self):
         self.assertEqual(game_name_from_folder(r"C:\Games\Example Game"), "Example Game")

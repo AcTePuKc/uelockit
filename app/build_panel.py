@@ -1,7 +1,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 
+SRC_ROOT = Path(__file__).resolve().parent.parent / "src"
+if str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
+
+from uelockit.deployment import deployment_files, deploy_files
 from uelockit.models import ProjectSettings
 
 
@@ -35,6 +41,7 @@ def create_build_panel(settings: ProjectSettings, command_args: list[str], comma
             self.process.readyReadStandardOutput.connect(self.read_output)
             self.process.readyReadStandardError.connect(self.read_output)
             self.process.finished.connect(self.build_finished)
+            self.built_successfully = False
 
             summary = QLabel(
                 f"Workspace: {Path(settings.workspace_root)}\n"
@@ -48,6 +55,11 @@ def create_build_panel(settings: ProjectSettings, command_args: list[str], comma
             copy_button.clicked.connect(lambda: QApplication.clipboard().setText(self.command))
             self.run_button = QPushButton("Run build")
             self.run_button.clicked.connect(self.confirm_build)
+            self.deploy_button = QPushButton("Deploy output")
+            self.deploy_button.clicked.connect(self.confirm_deploy)
+            self.deploy_button.setEnabled(False)
+            if settings.package_mode not in {"Pak", "IOStore"} or not settings.game_paks_dir:
+                self.deploy_button.setToolTip("Set a game Paks folder and use Pak or IOStore mode first")
             close_button = QPushButton("Close")
             close_button.clicked.connect(self.close)
             self.status = QLabel("Ready. Running a build may create files in the configured output folders.")
@@ -57,6 +69,7 @@ def create_build_panel(settings: ProjectSettings, command_args: list[str], comma
             buttons = QHBoxLayout()
             buttons.addWidget(copy_button)
             buttons.addWidget(self.run_button)
+            buttons.addWidget(self.deploy_button)
             buttons.addWidget(close_button)
             layout = QVBoxLayout(self)
             layout.addWidget(summary)
@@ -89,8 +102,45 @@ def create_build_panel(settings: ProjectSettings, command_args: list[str], comma
         def build_finished(self, exit_code: int, _exit_status) -> None:
             self.run_button.setEnabled(True)
             if exit_code == 0:
+                self.built_successfully = True
+                self.deploy_button.setEnabled(
+                    settings.package_mode in {"Pak", "IOStore"} and bool(settings.game_paks_dir)
+                )
                 self.status.setText("Build finished successfully. No deployment was performed.")
             else:
                 self.status.setText(f"Build failed with exit code {exit_code}.")
+
+        def confirm_deploy(self) -> None:
+            if not self.built_successfully:
+                return
+            try:
+                output_dir = Path(settings.output_dir)
+                if not output_dir.is_absolute():
+                    output_dir = Path(settings.workspace_root) / output_dir
+                files = deployment_files(output_dir, settings.package_name, settings.package_mode)
+            except ValueError as exc:
+                QMessageBox.warning(self, "Deployment unavailable", str(exc))
+                return
+            if not settings.game_paks_dir:
+                QMessageBox.warning(self, "Deployment unavailable", "Choose a game Paks folder first.")
+                return
+            if not files:
+                QMessageBox.warning(self, "Deployment unavailable", "No package files were found in the output folder.")
+                return
+            names = "\n".join(f"  {path.name}" for path in files)
+            answer = QMessageBox.question(
+                self,
+                "Confirm deployment",
+                f"Copy these files to:\n{Path(settings.game_paks_dir)}\n\n{names}",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer == QMessageBox.Yes:
+                try:
+                    copied = deploy_files(files, settings.game_paks_dir)
+                except OSError as exc:
+                    QMessageBox.critical(self, "Deployment failed", str(exc))
+                    return
+                self.status.setText(f"Deployed {len(copied)} package file(s).")
 
     return BuildPanel(parent)

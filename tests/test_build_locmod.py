@@ -16,6 +16,7 @@ from uelockit.localization import (
     row_status,
     save_json_rows,
 )
+from uelockit.deployment import deployment_files, deploy_files
 from uelockit.models import ProjectSettings
 
 
@@ -84,6 +85,18 @@ class BuildLocmodTests(unittest.TestCase):
         self.assertTrue(args[0].endswith("python.exe") or args[0].endswith("python"))
         self.assertIn("--workspace-root", args)
         self.assertIn(r"C:\Game Projects\Example", args)
+
+    def test_deployment_copies_built_package_files(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            output = root / "output"
+            destination = root / "Game" / "Content" / "Paks"
+            output.mkdir()
+            (output / "Example.pak").write_bytes(b"pak")
+            files = deployment_files(output, "Example", "Pak")
+            copied = deploy_files(files, destination)
+            self.assertEqual([path.name for path in copied], ["Example.pak"])
+            self.assertEqual((destination / "Example.pak").read_bytes(), b"pak")
 
     def test_localization_rows_round_trip_and_status(self):
         with tempfile.TemporaryDirectory() as temp_dir:

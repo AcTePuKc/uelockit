@@ -23,6 +23,10 @@ Before using `UELocKit`, make sure you have:
 See:
 - [docs/tools.md](./docs/tools.md)
 
+## Platform support
+
+UELocKit's Python code and desktop UI are intended to be portable, but the complete packaging workflow is currently tested on Windows only. `retoc` publishes Linux and macOS binaries, while the UnrealLocres and UnrealPak tools used by this workflow are currently supplied and validated here as Windows tools. Linux/macOS users may run the UI, but native end-to-end builds are not supported until those two dependencies are validated on those platforms.
+
 ## Scope
 
 `UELocKit` is for translating existing localization keys that already exist in a game.

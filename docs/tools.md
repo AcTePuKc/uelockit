@@ -16,6 +16,23 @@ permalink: /tools/
 
 `UELocKit` uses a bring-your-own-tools model.
 
+## Platform support
+
+The UELocKit Python package and optional PySide6 desktop UI are designed to be
+portable. The complete external-tool workflow is currently Windows-tested only.
+
+- `retoc` has upstream release binaries for Windows, Linux, Intel macOS, and
+  Apple Silicon macOS.
+- `UnrealLocres` is currently distributed upstream as `UnrealLocres.exe` and
+  has not been validated by this project as a native Linux/macOS tool.
+- `UnrealPak` is an Unreal Engine tool commonly supplied as a Windows binary;
+  this project has not validated a native Linux/macOS UnrealPak workflow.
+
+Do not assume that a cross-platform UELocKit UI means that every build mode is
+cross-platform. Until UnrealLocres and UnrealPak alternatives are tested, treat
+Linux/macOS support as experimental and use the CLI/UI only for inspection or
+non-building parts of the workflow.
+
 The toolkit provides scripts and documentation. The user provides local copies of the external tools.
 
 For a normal user, the simplest mental model should be:
@@ -54,6 +71,12 @@ Use `retoc` when you want to:
 - convert packaging outputs when the game expects `.utoc` and `.ucas`
 
 In this toolkit, `retoc` is only required for the `IOStore` packaging mode. A normal `Pak` build does not need it.
+
+### UnrealLocres and UnrealPak
+
+These are the two external tools that currently make the supported end-to-end
+workflow Windows-first. UELocKit lets users browse to their paths rather than
+bundling them, and does not claim native Linux/macOS support for them yet.
 
 ### Packaging modes
 

@@ -118,8 +118,8 @@ Required interactions:
 - Keep the core package standard-library-first where practical.
 - Add PySide6 as an optional GUI dependency.
 - Use `uv sync --extra gui` for the documented development setup and keep `uv.lock` committed on the app branch.
-- Build Windows artifacts with PyInstaller from a Windows CI runner.
-- Prefer a folder/one-directory build for the first beta so logs and external tools remain inspectable.
+- Keep the first beta source-first; do not require a compiled executable distribution.
+- Revisit platform-specific packaging only after the external toolchain has been validated on each target OS.
 - Do not bundle proprietary game files or third-party Unreal binaries.
 - Document Qt/PySide6 licensing and third-party notices before distributing an app build.
 
@@ -156,7 +156,7 @@ Required interactions:
 4. Add translation grid with JSON round-trip tests.
 5. Add source-update diff view.
 6. Add real build/deployment confirmation flow.
-7. Add PyInstaller packaging and Windows smoke test.
+7. Validate the external toolchain on additional platforms before promising native builds.
 8. Release a small `v0.3.0-beta` and collect feedback from real translators.
 
 ## Known risks

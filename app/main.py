@@ -87,6 +87,7 @@ def run_app() -> int:
             QWidget,
             QComboBox,
             QGroupBox,
+            QMessageBox,
         )
     except ImportError:
         print("PySide6 is not installed. Install the optional GUI dependencies with: uv sync --extra gui")
@@ -277,6 +278,16 @@ def run_app() -> int:
             if errors:
                 self.status.setText("; ".join(errors))
                 return
+            if self.settings.package_mode in {"Auto", "Pak", "IOStore"} and not self.settings.game_paks_dir.strip():
+                answer = QMessageBox.warning(
+                    self,
+                    "Game Paks folder not selected",
+                    "The build can continue, but deployment will remain unavailable until a game Paks folder is selected.\n\nContinue with build preview?",
+                    QMessageBox.Yes | QMessageBox.Cancel,
+                    QMessageBox.Yes,
+                )
+                if answer != QMessageBox.Yes:
+                    return
             self.build_window = create_build_panel(
                 self.settings, command_arguments(self.settings), command_preview(self.settings), self
             )

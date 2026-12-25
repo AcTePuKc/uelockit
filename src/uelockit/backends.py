@@ -59,3 +59,25 @@ def build_pak_pack_command(
         executable=executable,
         arguments=(str(pak_output), f"-create={response_file}"),
     )
+
+
+def build_repak_pack_command(
+    executable: str,
+    input_directory: str | Path,
+    pak_output: str | Path,
+    mount_point: str = "../../../",
+    version: str = "V11",
+) -> BackendCommand:
+    return BackendCommand(
+        backend="repak",
+        executable=executable,
+        arguments=(
+            "pack",
+            str(input_directory),
+            str(pak_output),
+            "-m",
+            mount_point,
+            "--version",
+            version,
+        ),
+    )

@@ -21,6 +21,7 @@ from uelockit.backends import (
     UnsupportedBackendError,
     build_locres_import_command,
     build_pak_pack_command,
+    build_repak_pack_command,
 )
 from uelockit.models import ProjectSettings
 
@@ -95,6 +96,11 @@ class BuildLocmodTests(unittest.TestCase):
         pak = build_pak_pack_command("UnrealPak", "pak", "out.pak", "files.txt")
         self.assertEqual(locres.as_list(), ["locres", "import", "-f", "csv", "source.locres", "translation.csv", "-o", "out.locres"])
         self.assertEqual(pak.as_list(), ["pak", "out.pak", "-create=files.txt"])
+        repak = build_repak_pack_command("repak", "staging", "out.pak")
+        self.assertEqual(
+            repak.as_list(),
+            ["repak", "pack", "staging", "out.pak", "-m", "../../../", "--version", "V11"],
+        )
 
     def test_unvalidated_backends_are_rejected(self):
         with self.assertRaises(UnsupportedBackendError):

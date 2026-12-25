@@ -17,7 +17,7 @@ if SRC_ROOT.is_dir() and str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
 from uelockit.discovery import detect_package_mode
-from uelockit.backends import build_locres_import_command, build_pak_pack_command
+from uelockit.backends import build_locres_import_command, build_pak_pack_command, build_repak_pack_command
 
 
 def resolve_tool(explicit: str | None, env_name: str, local_candidate: Path | None) -> str:
@@ -185,18 +185,22 @@ def build_package_targets(
         print(f"Staged loose localization files: {staging_root}")
         return
 
-    unreal_pak = resolve_tool(
-        args.unreal_pak,
-        "UNREALPAK_EXE",
-        workspace_root / "tools" / "UnrealPak.exe",
-    )
-    response_file.write_text("\n".join(response_lines) + "\n", encoding="ascii")
+    pak_backend = getattr(args, "pak_backend", "UnrealPak")
+    repak_version = getattr(args, "repak_version", "V11")
+    if pak_backend == "repak":
+        pak_tool = resolve_tool(args.unreal_pak, "REPAK_EXE", workspace_root / "tools" / "repak.exe")
+    else:
+        pak_tool = resolve_tool(args.unreal_pak, "UNREALPAK_EXE", workspace_root / "tools" / "UnrealPak.exe")
+        response_file.write_text("\n".join(response_lines) + "\n", encoding="ascii")
 
     for path in (pak_output, utoc_output, ucas_output):
         if path.exists():
             path.unlink()
 
-    command = build_pak_pack_command("UnrealPak", unreal_pak, pak_output, response_file)
+    if pak_backend == "repak":
+        command = build_repak_pack_command(pak_tool, staging_root, pak_output, version=repak_version)
+    else:
+        command = build_pak_pack_command("UnrealPak", pak_tool, pak_output, response_file)
     run_command(command.as_list())
 
     if args.package_mode == "IOStore":
@@ -278,6 +282,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--unreal-locres")
     parser.add_argument("--unreal-pak")
     parser.add_argument("--retoc")
+    parser.add_argument("--pak-backend", choices=["UnrealPak", "repak"], default="UnrealPak")
+    parser.add_argument("--repak-version", default="V11", help="repak Pak format version when --pak-backend repak is used")
     parser.add_argument("--deploy-to-game", action="store_true")
     return parser
 

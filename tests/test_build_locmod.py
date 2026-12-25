@@ -17,6 +17,11 @@ from uelockit.localization import (
     save_json_rows,
 )
 from uelockit.deployment import deployment_files, deploy_files
+from uelockit.backends import (
+    UnsupportedBackendError,
+    build_locres_import_command,
+    build_pak_pack_command,
+)
 from uelockit.models import ProjectSettings
 
 
@@ -84,6 +89,18 @@ class BuildLocmodTests(unittest.TestCase):
         settings = ProjectSettings(game_paks_dir=r"C:\Games\Example\Content\Paks")
         restored = ProjectSettings.from_dict(settings.to_dict())
         self.assertEqual(restored.game_paks_dir, settings.game_paks_dir)
+
+    def test_backend_commands_preserve_current_tool_contracts(self):
+        locres = build_locres_import_command("UnrealLocres", "locres", "source.locres", "translation.csv", "out.locres")
+        pak = build_pak_pack_command("UnrealPak", "pak", "out.pak", "files.txt")
+        self.assertEqual(locres.as_list(), ["locres", "import", "-f", "csv", "source.locres", "translation.csv", "-o", "out.locres"])
+        self.assertEqual(pak.as_list(), ["pak", "out.pak", "-create=files.txt"])
+
+    def test_unvalidated_backends_are_rejected(self):
+        with self.assertRaises(UnsupportedBackendError):
+            build_locres_import_command("PyLocres", "pylocres", "source", "translation", "output")
+        with self.assertRaises(UnsupportedBackendError):
+            build_pak_pack_command("repak", "repak", "output", "files")
 
     def test_command_arguments_are_executable_without_shell_parsing(self):
         settings = ProjectSettings(

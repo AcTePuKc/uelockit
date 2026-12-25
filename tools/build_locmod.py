@@ -17,6 +17,7 @@ if SRC_ROOT.is_dir() and str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
 from uelockit.discovery import detect_package_mode
+from uelockit.backends import build_locres_import_command, build_pak_pack_command
 
 
 def resolve_tool(explicit: str | None, env_name: str, local_candidate: Path | None) -> str:
@@ -128,7 +129,8 @@ def build_locres(args: argparse.Namespace, workspace_root: Path) -> Path:
             write_rows_to_csv(temp_csv, rows)
             input_csv = temp_csv
 
-        run_command([unreal_locres, "import", "-f", "csv", str(source_locres), str(input_csv), "-o", str(temp_locres)])
+        command = build_locres_import_command("UnrealLocres", unreal_locres, source_locres, input_csv, temp_locres)
+        run_command(command.as_list())
         wait_file_ready(temp_locres)
         shutil.copy2(temp_locres, output_locres)
 
@@ -194,7 +196,8 @@ def build_package_targets(
         if path.exists():
             path.unlink()
 
-    run_command([unreal_pak, str(pak_output), f"-create={response_file}"])
+    command = build_pak_pack_command("UnrealPak", unreal_pak, pak_output, response_file)
+    run_command(command.as_list())
 
     if args.package_mode == "IOStore":
         retoc = resolve_tool(

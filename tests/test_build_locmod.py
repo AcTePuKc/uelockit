@@ -80,6 +80,11 @@ class BuildLocmodTests(unittest.TestCase):
     def test_game_name_defaults_to_selected_folder_name(self):
         self.assertEqual(game_name_from_folder(r"C:\Games\Example Game"), "Example Game")
 
+    def test_project_settings_preserves_game_paks_folder(self):
+        settings = ProjectSettings(game_paks_dir=r"C:\Games\Example\Content\Paks")
+        restored = ProjectSettings.from_dict(settings.to_dict())
+        self.assertEqual(restored.game_paks_dir, settings.game_paks_dir)
+
     def test_command_arguments_are_executable_without_shell_parsing(self):
         settings = ProjectSettings(
             workspace_root=r"C:\Game Projects\Example",

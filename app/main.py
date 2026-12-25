@@ -11,6 +11,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from uelockit.models import ProjectSettings
+from uelockit.discovery import detect_package_mode
 
 
 def game_name_from_folder(folder: str) -> str:
@@ -125,6 +126,9 @@ def run_app() -> int:
             self.package_mode.addItems(["Auto", "Loose", "Pak", "IOStore"])
             self.package_mode.setCurrentText(self.settings.package_mode)
             form.addRow("Package mode", self.package_mode)
+            self.game_paks_dir = self.path_row(
+                form, "Game Paks folder", self.settings.game_paks_dir, self.browse_game_paks
+            )
             outer.addLayout(form)
 
             tools_group = QGroupBox("External tools (required to build)")
@@ -169,10 +173,21 @@ def run_app() -> int:
                 translation_culture=self.translation_culture.text(),
                 package_name=self.package_name.text(),
                 package_mode=self.package_mode.currentText(),
+                game_paks_dir=self.game_paks_dir.text(),
                 unreal_locres=self.unreal_locres.text(),
                 unreal_pak=self.unreal_pak.text(),
                 retoc=self.retoc.text(),
             )
+
+        def path_row(self, form: QFormLayout, label: str, value: str, callback) -> QLineEdit:
+            field = QLineEdit(value)
+            row = QHBoxLayout()
+            row.addWidget(field)
+            browse = QPushButton("Browse")
+            browse.clicked.connect(callback)
+            row.addWidget(browse)
+            form.addRow(label, row)
+            return field
 
         def tool_row(self, form: QFormLayout, label: str, value: str) -> QLineEdit:
             field = QLineEdit(value)
@@ -198,6 +213,26 @@ def run_app() -> int:
                 if self.game_name.text().strip() in {"", self.suggested_game_name}:
                     self.game_name.setText(game_name_from_folder(selected))
                 self.suggested_game_name = game_name_from_folder(selected)
+
+        def browse_game_paks(self) -> None:
+            selected = QFileDialog.getExistingDirectory(self, "Select game Paks folder")
+            if selected:
+                self.game_paks_dir.setText(selected)
+                self.detect_packaging_mode()
+
+        def detect_packaging_mode(self) -> None:
+            folder = self.game_paks_dir.text().strip()
+            if not folder:
+                self.status.setText("Choose a game Paks folder to detect its packaging mode.")
+                return
+            try:
+                detected = detect_package_mode(folder)
+            except (ValueError, FileNotFoundError) as exc:
+                self.status.setText(str(exc))
+                return
+            self.status.setText(
+                f"Detected packaging mode: {detected}. Auto remains a heuristic; choose an explicit mode to override it."
+            )
 
         def preview(self) -> None:
             self.settings = self.collect_settings()

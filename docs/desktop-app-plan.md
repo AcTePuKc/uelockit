@@ -148,6 +148,15 @@ Required interactions:
 - Use a real non-proprietary test workspace where available.
 - Keep real game-specific tests outside the default test suite when they require local binaries or installations.
 
+### Cross-platform backend validation
+
+- Treat the current UnrealLocres + UnrealPak workflow as Windows-tested only.
+- Run backend contract tests on GitHub-hosted Windows, Linux, and macOS runners.
+- Use synthetic `.locres`, `.locmeta`, and `.pak` fixtures so Linux/macOS tests do not require proprietary game files.
+- Test PyLocres, locres-rs, repak, rust-u4pak, and retoc independently before exposing them as selectable GUI backends.
+- Keep local Windows tests focused on command construction, path handling, and real-game smoke tests.
+- Do not claim native platform support until an alternative backend passes CI and produces output validated in a real game where possible.
+
 ## Milestones
 
 1. Extract reusable core modules without changing CLI behavior.
@@ -156,8 +165,9 @@ Required interactions:
 4. Add translation grid with JSON round-trip tests.
 5. Add source-update diff view.
 6. Add real build/deployment confirmation flow.
-7. Validate the external toolchain on additional platforms before promising native builds.
-8. Release a small `v0.3.0-beta` and collect feedback from real translators.
+7. Add backend adapters and cross-platform CI validation.
+8. Validate the external toolchain on additional platforms before promising native builds.
+9. Release a small `v0.3.0-beta` and collect feedback from real translators.
 
 ## Known risks
 

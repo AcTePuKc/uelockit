@@ -117,10 +117,13 @@ def run_app() -> int:
             grid.clicked.connect(self.open_translation_grid)
             diff = QPushButton("Compare source update")
             diff.clicked.connect(self.open_update_diff)
+            build = QPushButton("Build preview")
+            build.clicked.connect(self.open_build_panel)
             buttons.addWidget(preview)
             buttons.addWidget(save)
             buttons.addWidget(grid)
             buttons.addWidget(diff)
+            buttons.addWidget(build)
             outer.addLayout(buttons)
             self.status = QLabel("Configure the project, then preview the command before building.")
             outer.addWidget(self.status)
@@ -180,6 +183,18 @@ def run_app() -> int:
             self.diff_window.setWindowTitle("UELocKit Source Update Diff")
             self.diff_window.resize(700, 480)
             self.diff_window.show()
+
+        def open_build_panel(self) -> None:
+            from app.build_panel import create_build_panel
+
+            self.settings = self.collect_settings()
+            errors = self.settings.validate()
+            if errors:
+                self.status.setText("; ".join(errors))
+                return
+            self.build_window = create_build_panel(self.settings, command_preview(self.settings), self)
+            self.build_window.resize(760, 430)
+            self.build_window.show()
 
     application = QApplication(sys.argv)
     window = SetupWindow()

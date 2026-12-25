@@ -54,6 +54,13 @@ def command_arguments(settings: ProjectSettings) -> list[str]:
         "--staging-dir",
         settings.staging_dir,
     ]
+    for option, value in (
+        ("--unreal-locres", settings.unreal_locres),
+        ("--unreal-pak", settings.unreal_pak),
+        ("--retoc", settings.retoc),
+    ):
+        if value:
+            args.extend([option, value])
     if settings.game_paks_dir:
         args.extend(["--game-paks-dir", settings.game_paks_dir])
     return args
@@ -78,6 +85,7 @@ def run_app() -> int:
             QVBoxLayout,
             QWidget,
             QComboBox,
+            QGroupBox,
         )
     except ImportError:
         print("PySide6 is not installed. Install the optional GUI dependencies with: uv sync --extra gui")
@@ -119,6 +127,13 @@ def run_app() -> int:
             form.addRow("Package mode", self.package_mode)
             outer.addLayout(form)
 
+            tools_group = QGroupBox("External tools (optional)")
+            tools_form = QFormLayout(tools_group)
+            self.unreal_locres = self.tool_row(tools_form, "UnrealLocres", self.settings.unreal_locres)
+            self.unreal_pak = self.tool_row(tools_form, "UnrealPak", self.settings.unreal_pak)
+            self.retoc = self.tool_row(tools_form, "retoc", self.settings.retoc)
+            outer.addWidget(tools_group)
+
             buttons = QHBoxLayout()
             preview = QPushButton("Preview command")
             preview.clicked.connect(self.preview)
@@ -153,7 +168,27 @@ def run_app() -> int:
                 translation_culture=self.translation_culture.text(),
                 package_name=self.package_name.text(),
                 package_mode=self.package_mode.currentText(),
+                unreal_locres=self.unreal_locres.text(),
+                unreal_pak=self.unreal_pak.text(),
+                retoc=self.retoc.text(),
             )
+
+        def tool_row(self, form: QFormLayout, label: str, value: str) -> QLineEdit:
+            field = QLineEdit(value)
+            row = QHBoxLayout()
+            row.addWidget(field)
+            browse = QPushButton("Browse")
+            browse.clicked.connect(lambda: self.browse_tool(field, label))
+            row.addWidget(browse)
+            form.addRow(label, row)
+            return field
+
+        def browse_tool(self, field: QLineEdit, label: str) -> None:
+            selected, _ = QFileDialog.getOpenFileName(
+                self, f"Select {label}", "", "Executable files (*.exe);;All files (*.*)"
+            )
+            if selected:
+                field.setText(selected)
 
         def browse_workspace(self) -> None:
             selected = QFileDialog.getExistingDirectory(self, "Select game/workspace folder")

@@ -22,6 +22,9 @@ class ProjectSettings:
     output_dir: str = "pak-output"
     staging_dir: str = "pak-staging"
     game_paks_dir: str = ""
+    unreal_locres: str = ""
+    unreal_pak: str = ""
+    retoc: str = ""
 
     def validate(self) -> list[str]:
         errors: list[str] = []

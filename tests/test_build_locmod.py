@@ -80,11 +80,19 @@ class BuildLocmodTests(unittest.TestCase):
         self.assertEqual(game_name_from_folder(r"C:\Games\Example Game"), "Example Game")
 
     def test_command_arguments_are_executable_without_shell_parsing(self):
-        settings = ProjectSettings(workspace_root=r"C:\Game Projects\Example")
+        settings = ProjectSettings(
+            workspace_root=r"C:\Game Projects\Example",
+            unreal_locres=r"C:\Tools\UnrealLocres.exe",
+            unreal_pak=r"C:\Tools\UnrealPak.exe",
+            retoc=r"C:\Tools\retoc.exe",
+        )
         args = command_arguments(settings)
         self.assertTrue(args[0].endswith("python.exe") or args[0].endswith("python"))
         self.assertIn("--workspace-root", args)
         self.assertIn(r"C:\Game Projects\Example", args)
+        self.assertIn(r"C:\Tools\UnrealLocres.exe", args)
+        self.assertIn(r"C:\Tools\UnrealPak.exe", args)
+        self.assertIn(r"C:\Tools\retoc.exe", args)
 
     def test_deployment_copies_built_package_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:
